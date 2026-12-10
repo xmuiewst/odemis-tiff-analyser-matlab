@@ -6,12 +6,14 @@ end
 ax1 = appData.ax1;
 
 img = findobj(ax1, 'Type', 'image');
-if isempty(img)
+if isempty(img) || ~isvalid(img(1))
     return;
 end
 
 pixelRect = findobj(ax1, 'Tag', 'selectedPixelMarker');
 roiRect = findobj(ax1, 'Tag', 'roiBoxMarker');
+pixelRect = pixelRect(isvalid(pixelRect));
+roiRect = roiRect(isvalid(roiRect));
 
 if ~odemis.mainAxesUsesSpectralGrid(appData)
     if ~isempty(pixelRect), delete(pixelRect); end
@@ -24,10 +26,8 @@ j_total = appData.selectedPixelTotal(2);
 pixelPos = [j_total - 0.5, i_total - 0.5, 1, 1];
 
 if isempty(pixelRect)
-    hold(ax1, 'on');
     pixelRect = rectangle(ax1, 'Position', pixelPos, ...
         'EdgeColor', 'r', 'LineWidth', 1.5, 'Tag', 'selectedPixelMarker');
-    hold(ax1, 'off');
 else
     pixelRect(1).Position = pixelPos;
 end
@@ -48,10 +48,8 @@ c1 = max(p1(2), p2(2));
 roiPos = [c0 - 0.5, r0 - 0.5, c1 - c0 + 1, r1 - r0 + 1];
 
 if isempty(roiRect)
-    hold(ax1, 'on');
     roiRect = rectangle(ax1, 'Position', roiPos, ...
         'EdgeColor', 'y', 'LineWidth', 1.5, 'LineStyle', '--', 'Tag', 'roiBoxMarker');
-    hold(ax1, 'off');
 else
     roiRect(1).Position = roiPos;
 end

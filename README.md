@@ -116,9 +116,12 @@ Odemis_Tiff_Analyser
 
 | 主图 / ROI 图 | 光谱图 |
 | --- | --- |
-| `image/data...` → PNG / JPG / FIG / MAT / XLSX / PDF / EPS / SVG | `image...` → 光谱图存图片 |
-| `ODEMIS OME-TIFF...` → **完整四图像 OME-TIFF，ODEMIS 可打开** | `Excel...` → 曲线数据存表格 |
-| `cropped TIFF...` → 仅 ROI 的裁剪立方体，轻量、供本工具复用 | |
+| `-- Export --`（占位） | `-- Export --`（占位） |
+| `Image or data...` → PNG/JPG/FIG/MAT/XLSX/PDF/EPS/SVG | `Image...` → 光谱图存图片 |
+| `ODEMIS OME-TIFF...` → **完整四图像，ODEMIS 可打开** | `Excel...` → 曲线数据存表格 |
+| `Cropped TIFF...` → 仅 ROI 的裁剪立方体，轻量 | |
+
+导出下拉每次执行后会自动回到 `-- Export --`，所以**可以连续重复选择同一格式**。
 
 `image...` 导出的是**坐标轴内容本身**（PNG / TIFF / JPEG / PDF 矢量 / EMF 矢量），300 dpi，不含按钮、下拉框等界面元素。
 
@@ -640,9 +643,12 @@ Pixels outside 380-780 nm are not silently flattened: the colormap gains a **UV 
 
 | Main / ROI map | Spectrum |
 | --- | --- |
-| `image/data...` to PNG / JPG / FIG / MAT / XLSX / PDF / EPS / SVG | `image...` saves the plot |
+| `-- Export --` (placeholder) | `-- Export --` (placeholder) |
+| `Image or data...` to PNG/JPG/FIG/MAT/XLSX/PDF/EPS/SVG | `Image...` saves the plot |
 | `ODEMIS OME-TIFF...` writes the **full four-image OME-TIFF that ODEMIS can open** | `Excel...` writes the curves |
-| `cropped TIFF...` writes only the ROI cube, lightweight | |
+| `Cropped TIFF...` writes only the ROI cube, lightweight | |
+
+The export dropdown resets to `-- Export --` after each action, so **the same format can be selected repeatedly**.
 
 The `image...` entry exports **the axes content itself** (PNG / TIFF / JPEG / PDF vector / EMF vector) at 300 dpi, without any buttons or dropdowns.
 

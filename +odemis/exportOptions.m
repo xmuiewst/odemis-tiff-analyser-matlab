@@ -1,13 +1,10 @@
 function [labels, keys] = exportOptions(which)
 switch which
-    case 'total'
-        labels = {'Export: image/data...', 'Export: ODEMIS OME-TIFF...', 'Export: cropped TIFF...'};
-        keys = {'imagedata', 'odemistiff', 'croppedtiff'};
-    case 'roi'
-        labels = {'Export: image/data...', 'Export: ODEMIS OME-TIFF...', 'Export: cropped TIFF...'};
-        keys = {'imagedata', 'odemistiff', 'croppedtiff'};
+    case {'total', 'roi'}
+        labels = {'-- Export --', 'Image or data...', 'ODEMIS OME-TIFF...', 'Cropped TIFF...'};
+        keys = {'none', 'imagedata', 'odemistiff', 'croppedtiff'};
     otherwise
-        labels = {'Export: image...', 'Export: Excel...'};
-        keys = {'image', 'excel'};
+        labels = {'-- Export --', 'Image...', 'Excel...'};
+        keys = {'none', 'image', 'excel'};
 end
 end
