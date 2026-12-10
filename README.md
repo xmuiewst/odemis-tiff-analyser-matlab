@@ -1,4 +1,4 @@
-# odemis-tiff-analyser
+# odemis-tiff-analyser-matlab
 
 MATLAB 应用：读取、浏览、分析并回写 **ODEMIS / Delmic SPARC** 阴极发光（CL）光谱 TIFF 文件。
 
@@ -33,7 +33,7 @@ OME-XML 解析器为自包含实现，**不需要** Bioinformatics Toolbox。Sav
 ### 3. 快速开始
 
 ```matlab
-addpath('路径/odemis-tiff-analyser')
+addpath('路径/odemis-tiff-analyser-matlab')
 Odemis_Tiff_Analyser
 ```
 
@@ -455,7 +455,7 @@ Odemis_Tiff_Analyser
 ### 16. 项目结构
 
 ```
-odemis-tiff-analyser/
+odemis-tiff-analyser-matlab/
 |-- Odemis_Tiff_Analyser.m        入口，构建界面
 |-- +odemis/                     130 个函数（129 个包函数 + 入口）
 |   |-- 读取解析    readOdemisTiff / locateSpectralPages / parseChannelWavelengths
@@ -538,7 +538,7 @@ The OME-XML reader is self-contained and does **not** need the Bioinformatics To
 ### 3. Quick start
 
 ```matlab
-addpath('path/to/odemis-tiff-analyser')
+addpath('path/to/odemis-tiff-analyser-matlab')
 Odemis_Tiff_Analyser
 ```
 
@@ -900,73 +900,3 @@ Each image keeps its own resolution. In the reference acquisition the preview an
 | --- | --- | --- |
 | `odemis:noSpectralData` | No spectral pages, imaging-only data | Use a different file |
 | `odemis:notSpectralStack` | No page is named Spectrum or Angle-resolved | Use a different file |
-| `odemis:noWavelengthAxis` | Spectral pages exist but the wavelength metadata does not match | The app refuses to invent an axis; inspect the file |
-| Mapping Failed | The ROI lies outside the image | Reselect |
-| No ROI Selected | A mapping or analysis was requested without an ROI | Select an ROI first |
-| Could not fit this spectrum | Too few points or no clear peak | Try another pixel |
-| Fit failed (trend panel) | Fewer than 4 points, or T contains zero | Add points, use kelvin |
-
-### 15. Known limitations
-
-- Per-pixel fitting costs about 0.35 ms per pixel, so a `fwhm_gauss` map over 100x100 takes roughly 35 s. Use half-max for a quick look first.
-- TIFF `XPosition`/`YPosition` are rationals and cannot be negative, while OME `Plane/@PositionX` is a signed metre coordinate; the writer stores the absolute value in the TIFF tag and the signed value in the OME-XML.
-- OME-XML is emitted only on page 0. Repeating it on every page inflates an 11.6 MB file to roughly 551 MB, and OME readers only consult the first IFD.
-- When exporting an ROI, `PhysicalSizeX/Y` keeps each layer's real pixel size rather than being recomputed from the ROI extent.
-- Values above the `uint16` range are scaled on export and reported in the summary warnings.
-- AR export remains a simplification: a single `Image` instead of ODEMIS's N separate ones.
-
-### 16. Project layout
-
-```
-odemis-tiff-analyser/
-|-- Odemis_Tiff_Analyser.m        entry point, builds the UI
-|-- +odemis/                     130 .m files (one entry plus 129 package functions)
-|   |-- reading      readOdemisTiff / locateSpectralPages / parseChannelWavelengths
-|   |-- mappings     computeMappingCube / updateBandMappingFast / buildMappingOptions
-|   |-- fitting      nonlinearSpectrumFit / fitMultiPeakSpectrum / annotateSpectrumFit
-|   |-- rendering    renderTotalMap / renderRoiMap / drawMainOverlays
-|   |-- exporting    writeOdemisTiff / buildOmeXml / exportAnalysisReport
-|   |-- trends       fitVarshni / fitArrhenius / fitTrend
-|-- LICENSE
-|-- README.md                    this file, Chinese and English
-```
-
-### 17. Headless use
-
-```matlab
-data = odemis.readOdemisTiff("scan.ome.tiff");
-data.wavelengths          % per-channel axis, exactly as stored
-data.spectralCube         % rows x cols x wavelengths, uint16
-data.surveyMap            % real SEM survey page (may be empty)
-
-[map, info] = odemis.computeMappingCube(data, "fwhm_gauss", struct());
-profile     = odemis.lineScanProfile(data, [50 10], [50 90], struct());
-stats       = odemis.roiAverageSpectrum(data, [40 60], [40 60], struct());
-
-appData.simulationData = data;
-result  = odemis.buildRoiResult(appData, 30, 44, 25, 42, [400 600]);
-summary = odemis.writeOdemisTiff("roi.ome.tiff", result);
-```
-
-### 18. ODEMIS feature coverage
-
-| ODEMIS capability | This app |
-| --- | --- |
-| Read CL spectral OME-TIFF with a per-channel wavelength axis | yes |
-| Band-pass intensity projection | yes |
-| Point spectrum from the map | yes |
-| Line spectrum / line scan | yes |
-| ROI average spectrum | yes |
-| Peak wavelength and peak intensity maps | yes |
-| FWHM maps (half-max, Gaussian, Lorentzian) | yes |
-| Spectral centroid map | yes |
-| Peak detection | yes |
-| Export an OME-TIFF ODEMIS can reopen | yes, verified with Odemis Viewer 3.4.1 |
-| Instrument control, live acquisition, stage moves | not applicable (offline analysis) |
-| Time-series modes | not applicable |
-
-### 19. License
-
-MIT, see [LICENSE](LICENSE).
-
-Author: Sentong Wang, Xiamen University.
