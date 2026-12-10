@@ -8,25 +8,19 @@ end
 
 if strcmp(which, 'total')
     appData.totalMappingMode = mode;
-    appData.displayMode = 'clband';
-else
-    if ~isfield(appData, 'roiPoints') || size(appData.roiPoints, 1) ~= 2
-        uialert(fig, 'Select an ROI first (Select ROI button, then two clicks on the main map).', ...
-            'No ROI Selected');
-        return;
-    end
-    appData.roiMappingMode = mode;
+    appData.totalView = 'mapping';
+    guidata(fig, appData);
+    odemis.renderTotalMap(fig, appData);
+    return;
 end
 
+if ~isfield(appData, 'roiPoints') || size(appData.roiPoints, 1) ~= 2
+    uialert(fig, 'Select an ROI first (Select ROI button, then two clicks on the main map).', ...
+        'No ROI Selected');
+    return;
+end
+
+appData.roiMappingMode = mode;
 guidata(fig, appData);
-
-if strcmp(which, 'total')
-    odemis.updateDisplays(fig);
-    dropdown = findobj(fig, 'Tag', 'displayModeDropdown');
-    if ~isempty(dropdown)
-        dropdown.Value = 'clband';
-    end
-end
-
-odemis.applyMappingMode(fig, which, guidata(fig));
+odemis.renderRoiMap(fig, appData);
 end

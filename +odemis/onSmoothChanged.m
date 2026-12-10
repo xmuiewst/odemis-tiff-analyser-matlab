@@ -7,10 +7,12 @@ if isempty(appData.simulationData) || ~isfield(appData.simulationData, 'spectral
     return;
 end
 
-if isfield(appData, 'currentTotalMapType') && ~isempty(appData.currentTotalMapType)
-    odemis.applyMappingMode(fig, 'total', guidata(fig));
+viewMode = odemis.fieldOrDefault(appData, 'totalView', 'mapping');
+if strcmp(viewMode, 'mapping')
+    odemis.renderTotalMap(fig, guidata(fig));
 end
+
 if isfield(appData, 'roiPoints') && size(appData.roiPoints, 1) == 2
-    odemis.applyMappingMode(fig, 'roi', guidata(fig));
+    odemis.renderRoiMap(fig, guidata(fig));
 end
 end

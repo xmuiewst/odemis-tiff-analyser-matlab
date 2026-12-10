@@ -13,14 +13,21 @@ if isempty(appData.simulationData) || ~isfield(appData.simulationData, 'spectral
 end
 
 if strcmp(which, 'total')
+    viewMode = odemis.fieldOrDefault(appData, 'totalView', 'mapping');
+    if strcmp(viewMode, 'raw')
+        odemis.renderTotalMap(fig, guidata(fig));
+        odemis.drawMainOverlays(fig, guidata(fig));
+        return;
+    end
     if ~isfield(appData, 'currentTotalMapType') || isempty(appData.currentTotalMapType)
         return;
     end
-else
-    if ~isfield(appData, 'roiPoints') || size(appData.roiPoints, 1) ~= 2
-        return;
-    end
+    odemis.renderTotalMap(fig, guidata(fig));
+    return;
 end
 
-odemis.applyMappingMode(fig, which, guidata(fig));
+if ~isfield(appData, 'roiPoints') || size(appData.roiPoints, 1) ~= 2
+    return;
+end
+odemis.renderRoiMap(fig, guidata(fig));
 end

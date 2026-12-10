@@ -1,5 +1,10 @@
 function processROI(fig)
 appData = guidata(fig);
+
+if ~isfield(appData, 'roiPoints') || size(appData.roiPoints, 1) ~= 2
+    return;
+end
+
 point1 = appData.roiPoints(1, :);
 point2 = appData.roiPoints(2, :);
 
@@ -9,14 +14,14 @@ colStart = min(point1(2), point2(2));
 colEnd = max(point1(2), point2(2));
 
 activeSim = odemis.activeData(appData);
+
 if isfield(activeSim, 'totalSpectra') && ~isempty(activeSim.totalSpectra)
-    wavelengthRange = odemis.currentBand(fig, appData.simulationData);
+    wavelengthRange = odemis.currentBand(fig, appData);
 
     roiRows = rowEnd - rowStart + 1;
     roiCols = colEnd - colStart + 1;
     bandIntensityMap = zeros(roiRows, roiCols);
 
-    allIntensities = [];
     for i = 1:roiRows
         for j = 1:roiCols
             orig_i = rowStart + i - 1;
@@ -25,37 +30,16 @@ if isfield(activeSim, 'totalSpectra') && ~isempty(activeSim.totalSpectra)
             if ~isempty(spectrum)
                 inBand = spectrum(:, 1) >= wavelengthRange(1) & ...
                     spectrum(:, 1) <= wavelengthRange(2);
-                bandIntensity = sum(spectrum(inBand, 2));
-                bandIntensityMap(i, j) = bandIntensity;
-                allIntensities = [allIntensities; bandIntensity];
+                bandIntensityMap(i, j) = sum(spectrum(inBand, 2));
             end
         end
     end
 
-    if ~isempty(allIntensities)
-        lowerPrc = prctile(allIntensities, 2);
-        upperPrc = prctile(allIntensities, 90);
-        displayMap = min(max(bandIntensityMap, lowerPrc), upperPrc);
-    else
-        displayMap = bandIntensityMap;
-    end
-
-    appData.originalROIMap = displayMap;
-    appData.currentROIMapType = 'intensity';
+    appData.originalROIMap = bandIntensityMap;
+    appData.originalROIBand = wavelengthRange;
     guidata(fig, appData);
-
-    cla(appData.ax3);
-    imagesc(appData.ax3, displayMap);
-    title(appData.ax3, sprintf('ROI Mapping (%d-%d nm)', ...
-        round(wavelengthRange(1)), round(wavelengthRange(2))));
-    colorbar(appData.ax3);
-    axis(appData.ax3, 'image');
-
-    img3 = findobj(appData.ax3, 'Type', 'image');
-    if ~isempty(img3)
-        set(img3, 'ButtonDownFcn', @(src, event) odemis.selectPixelROI(src, event, fig));
-    end
-
-    odemis.updateROISpectrum(fig, rowStart, rowEnd, colStart, colEnd);
 end
+
+odemis.renderRoiMap(fig, guidata(fig));
+odemis.updateROISpectrum(fig, rowStart, rowEnd, colStart, colEnd);
 end

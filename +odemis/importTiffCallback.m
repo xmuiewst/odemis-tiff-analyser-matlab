@@ -38,6 +38,8 @@ try
     appData.displayMode = 'clband';
     appData.totalMappingMode = 'intensity';
     appData.roiMappingMode = 'intensity';
+    appData.totalView = 'mapping';
+    appData.currentTotalMapType = 'intensity';
     appData.selectedPixelTotal = [1, 1];
     appData.skippedPages = data.skippedPages;
 
