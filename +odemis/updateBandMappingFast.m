@@ -1,8 +1,11 @@
-function ok = updateBandMappingFast(fig, which, appData)
+function ok = updateBandMappingFast(fig, which, appData, lite)
 ok = false;
 
 if nargin < 3 || isempty(appData)
     appData = guidata(fig);
+end
+if nargin < 4 || isempty(lite)
+    lite = false;
 end
 
 if isempty(appData) || ~isfield(appData, 'simulationData') || isempty(appData.simulationData)
@@ -94,17 +97,21 @@ end
 
 existing.CData = map;
 
-if ~isempty(range) && numel(range) == 2 && range(1) < range(2)
-    clim(targetAx, range);
-else
-    values = double(map(:));
-    values = values(isfinite(values));
-    if ~isempty(values) && max(values) > min(values)
-        clim(targetAx, [min(values), max(values)]);
+if ~lite
+    if ~isempty(range) && numel(range) == 2 && range(1) < range(2)
+        clim(targetAx, range);
+    else
+        values = double(map(:));
+        values = values(isfinite(values));
+        if ~isempty(values) && max(values) > min(values)
+            clim(targetAx, [min(values), max(values)]);
+        end
     end
 end
 
-title(targetAx, newTitle);
+if ~lite
+    title(targetAx, newTitle);
+end
 
 ok = true;
 end

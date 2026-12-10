@@ -1,14 +1,14 @@
 function onBandChanged(fig, src, event)
-appData = guidata(fig);
-
-if isempty(appData) || ~isfield(appData, 'simulationData') || isempty(appData.simulationData)
-    return;
-end
-
 if nargin >= 3 && ~isempty(src) && isvalid(src) && isfield(event, 'Value')
     if isfinite(event.Value)
         src.Value = event.Value;
     end
+end
+
+appData = guidata(fig);
+
+if isempty(appData) || ~isfield(appData, 'simulationData') || isempty(appData.simulationData)
+    return;
 end
 
 minSlider = findobj(fig, 'Tag', 'minWavelengthSlider');
@@ -22,5 +22,5 @@ if ~isempty(minSlider) && ~isempty(maxSlider) && minSlider.Value >= maxSlider.Va
     end
 end
 
-odemis.refreshBandDependent(fig);
+odemis.refreshBandDependent(fig, false);
 end

@@ -1,4 +1,18 @@
-function refreshBandDependent(fig)
+function refreshBandDependent(fig, live)
+if nargin < 2 || isempty(live)
+    live = false;
+end
+
+persistent lastRefresh
+if live
+    if isempty(lastRefresh)
+        lastRefresh = tic;
+    elseif toc(lastRefresh) < 0.05
+        return;
+    end
+    lastRefresh = tic;
+end
+
 appData = guidata(fig);
 
 if isempty(appData) || ~isfield(appData, 'simulationData') || isempty(appData.simulationData)
@@ -13,12 +27,11 @@ end
 
 appData = guidata(fig);
 
-okTotal = false;
+okTotal = true;
 if odemis.liveBandUpdateAffordable(appData, 'total')
-    okTotal = odemis.updateBandMappingFast(fig, 'total', appData);
-else
-    okTotal = true;
+    okTotal = odemis.updateBandMappingFast(fig, 'total', appData, live);
 end
+
 if ~okTotal
     viewMode = odemis.fieldOrDefault(appData, 'totalView', 'mapping');
     if strcmp(viewMode, 'raw')
@@ -35,11 +48,9 @@ if ~okTotal
 end
 
 if isfield(appData, 'roiPoints') && size(appData.roiPoints, 1) == 2
-    okRoi = false;
+    okRoi = true;
     if odemis.liveBandUpdateAffordable(appData, 'roi')
-        okRoi = odemis.updateBandMappingFast(fig, 'roi', guidata(fig));
-    else
-        okRoi = true;
+        okRoi = odemis.updateBandMappingFast(fig, 'roi', guidata(fig), live);
     end
     if ~okRoi
         roiMode = odemis.fieldOrDefault(appData, 'roiMappingMode', 'intensity');
@@ -49,6 +60,9 @@ if isfield(appData, 'roiPoints') && size(appData.roiPoints, 1) == 2
     end
 end
 
-odemis.drawMainOverlays(fig, guidata(fig));
-drawnow limitrate;
+if ~live
+    odemis.drawMainOverlays(fig, guidata(fig));
+end
+
+drawnow nocallbacks;
 end
