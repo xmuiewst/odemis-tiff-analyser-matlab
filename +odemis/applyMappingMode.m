@@ -29,14 +29,12 @@ axInfo = odemis.axisInfo(data);
 options = odemis.buildMappingOptions(fig, appData, data);
 
 subset = data;
-if isRoi && isfield(appData, 'roiPoints') && size(appData.roiPoints, 1) == 2
-    point1 = appData.roiPoints(1, :);
-    point2 = appData.roiPoints(2, :);
-    r0 = max(1, min(point1(1), point2(1)));
-    r1 = min(size(subset.spectralCube, 1), max(point1(1), point2(1)));
-    c0 = max(1, min(point1(2), point2(2)));
-    c1 = min(size(subset.spectralCube, 2), max(point1(2), point2(2)));
-    subset.spectralCube = subset.spectralCube(r0:r1, c0:c1, :);
+if isRoi
+    b = odemis.clampedRoiBounds(appData, size(subset.spectralCube, 1), size(subset.spectralCube, 2));
+    if ~b.valid
+        return;
+    end
+    subset.spectralCube = subset.spectralCube(b.rowStart:b.rowEnd, b.colStart:b.colEnd, :);
 end
 
 if ~quiet

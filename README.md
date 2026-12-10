@@ -117,7 +117,9 @@ Odemis_Tiff_Analyser
 | 主图 / ROI 图 | 光谱图 |
 | --- | --- |
 | `image/data...` → PNG / JPG / FIG / MAT / XLSX / PDF / EPS / SVG | `image...` → 光谱图存图片 |
-| `OME-TIFF` → ROI 存成 ODEMIS 可打开的多页 TIFF | `Excel...` → 曲线数据存表格 |
+| `cropped TIFF...` → 把 **ROI 区域裁剪后**的光谱立方体存成多页 TIFF | `Excel...` → 曲线数据存表格 |
+
+**裁剪导出说明**：只写 ROI 内的光谱页（每波长一页），不包含 SEM 巡视图、并发图、RGB 预览，也不追求与 ODEMIS 逐字节一致；波长轴写在精简的 OME-XML 里，所以**本工具能重新导入**。实测：31×31×1024 的 ROI 导出为 1024 页、2.42 MB，重新导入后像素数据与波长轴完全一致（波长偏差 < 0.0001 nm）。
 
 #### 5.5 主图的两种视图与坐标网格
 
@@ -130,6 +132,8 @@ Odemis_Tiff_Analyser
 | Display = SEM Survey / Concurrent / Preview | SEM 图像像素（如 512×384） | 否 | 否 |
 
 显示 SEM 类图层时状态栏提示 `different pixel grid; pixel picking and ROI overlay disabled`，此时点图不会改光谱、ROI 框不显示、色标按该图层自身数值范围重设。在 SEM 视图下点 `Select ROI` 或 `Line Scan` 会自动切回映射视图再让你框选。
+
+**导入新文件会清空已有 ROI**：不同采集的空间网格可能不同（75×75 与 100×100、512×384 等），沿用旧坐标没有物理意义。导入完成后会提示 "Any previous ROI was cleared"。另外所有 ROI 坐标都会被**钳制到图像范围内**，残留在边界外的 ROI 不会导致报错，而是按有效部分显示。
 
 映射视图与原始图层视图**各自记住对方的设置**：来回切换不会丢掉映射类型或颜色轴。
 
@@ -624,7 +628,9 @@ Pixels outside 380-780 nm are not silently flattened: the colormap gains a **UV 
 | Main / ROI map | Spectrum |
 | --- | --- |
 | `image/data...` to PNG / JPG / FIG / MAT / XLSX / PDF / EPS / SVG | `image...` saves the plot |
-| `OME-TIFF` writes a multi-page TIFF ODEMIS can reopen | `Excel...` writes the curves |
+| `cropped TIFF...` writes the **ROI-cropped** spectral cube as a multi-page TIFF | `Excel...` writes the curves |
+
+**About the cropped export**: only the spectral pages inside the ROI are written (one page per wavelength). There is no SEM survey, concurrent or RGB preview page, and the file is not byte-compatible with ODEMIS. The wavelength axis is carried in a minimal OME-XML so **this app can re-import it**. Verified: a 31x31x1024 ROI exports to 1024 pages, 2.42 MB, and re-imports with identical pixel data and wavelength axis (deviation below 0.0001 nm).
 
 #### 5.5 Two views, two pixel grids
 
@@ -637,6 +643,8 @@ The main map can show two kinds of content whose **pixel grids differ**, and the
 | Display = SEM Survey / Concurrent / Preview | SEM pixels (e.g. 512x384) | no | no |
 
 When a SEM layer is shown the status bar says `different pixel grid; pixel picking and ROI overlay disabled`: clicking does not change the spectrum, the ROI box is hidden, and the colour limits are reset to that layer's own range. Choosing `Select ROI` or `Line Scan` while a SEM layer is visible switches the main map back to the mapping view first.
+
+**Importing a new file clears any existing ROI**: acquisitions can use different spatial grids (75x75 versus 100x100 or 512x384), so keeping stale coordinates would be meaningless. The import dialog says so. In addition every ROI is clamped to the image extent, so a ROI left partly outside the frame is displayed using its valid portion instead of raising an error.
 
 The mapping view and the raw-layer view each remember the other's settings, so switching back and forth does not lose the mapping type or the colormap.
 

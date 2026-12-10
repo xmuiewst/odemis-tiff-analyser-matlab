@@ -1,19 +1,33 @@
 function processROI(fig)
 appData = guidata(fig);
 
-if ~isfield(appData, 'roiPoints') || size(appData.roiPoints, 1) ~= 2
+activeSim = odemis.activeData(appData);
+
+if ~isfield(activeSim, 'spectralCube') || isempty(activeSim.spectralCube)
     return;
 end
 
-point1 = appData.roiPoints(1, :);
-point2 = appData.roiPoints(2, :);
+cubeRows = size(activeSim.spectralCube, 1);
+cubeCols = size(activeSim.spectralCube, 2);
 
-rowStart = min(point1(1), point2(1));
-rowEnd = max(point1(1), point2(1));
-colStart = min(point1(2), point2(2));
-colEnd = max(point1(2), point2(2));
+b = odemis.clampedRoiBounds(appData, cubeRows, cubeCols);
 
-activeSim = odemis.activeData(appData);
+if ~b.valid
+    cla(appData.ax3);
+    title(appData.ax3, 'ROI outside image - please reselect');
+    axis(appData.ax3, 'image');
+    colorbar(appData.ax3, 'off');
+    cla(appData.ax4);
+    title(appData.ax4, 'ROI Spectrum');
+    appData.ax4.UserData = [];
+    guidata(fig, appData);
+    return;
+end
+
+rowStart = b.rowStart;
+rowEnd = b.rowEnd;
+colStart = b.colStart;
+colEnd = b.colEnd;
 
 if isfield(activeSim, 'totalSpectra') && ~isempty(activeSim.totalSpectra)
     wavelengthRange = odemis.currentBand(fig, appData);

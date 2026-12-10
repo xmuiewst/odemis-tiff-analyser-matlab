@@ -43,6 +43,15 @@ try
     appData.fitMode = struct('total', false, 'roi', false);
     appData.selectedPixelTotal = [1, 1];
     appData.skippedPages = data.skippedPages;
+    appData.roiPoints = [];
+    appData.selectingROI = false;
+    appData.selectingLineScan = false;
+    appData.liveBand = [];
+    appData.originalROIMap = [];
+    appData.currentROIMapType = '';
+    if isfield(appData, 'linePreview')
+        appData = rmfield(appData, 'linePreview');
+    end
 
     minSlider = findobj(fig, 'Tag', 'minWavelengthSlider');
     maxSlider = findobj(fig, 'Tag', 'maxWavelengthSlider');
@@ -77,6 +86,7 @@ try
     if ~isempty(data.skippedPages)
         message = sprintf('%s %d pages were skipped.', message, numel(data.skippedPages));
     end
+    message = sprintf('%s\n\nAny previous ROI was cleared because the new file may use a different pixel grid.', message);
     uialert(fig, message, 'TIFF Imported', 'Icon', 'success');
 
 catch ME
