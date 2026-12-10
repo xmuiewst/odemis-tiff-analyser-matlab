@@ -81,5 +81,7 @@ appData.fitMode = struct('total', false, 'roi', false);
 appData.totalColormap = 'parula';
 appData.roiColormap = 'parula';
 appData.statusText = 'Ready. Import an ODEMIS TIFF to begin.';
+appData.minWavelengthSlider = findobj(fig, 'Tag', 'minWavelengthSlider');
+appData.maxWavelengthSlider = findobj(fig, 'Tag', 'maxWavelengthSlider');
 guidata(fig, appData);
 end

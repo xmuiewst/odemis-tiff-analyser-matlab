@@ -1,25 +1,49 @@
 function onBandChanging(fig, src, event)
-if nargin >= 3 && ~isempty(src) && isvalid(src) && isfield(event, 'Value')
-    if isfinite(event.Value)
-        src.Value = event.Value;
-    end
-end
-
 appData = guidata(fig);
 
 if isempty(appData) || ~isfield(appData, 'simulationData') || isempty(appData.simulationData)
     return;
 end
 
-minSlider = findobj(fig, 'Tag', 'minWavelengthSlider');
-maxSlider = findobj(fig, 'Tag', 'maxWavelengthSlider');
+minSlider = odemis.fieldOrDefault(appData, 'minWavelengthSlider', []);
+maxSlider = odemis.fieldOrDefault(appData, 'maxWavelengthSlider', []);
 
-if ~isempty(minSlider) && ~isempty(maxSlider) && minSlider.Value >= maxSlider.Value
-    if nargin >= 2 && isequal(src, minSlider)
-        minSlider.Value = max(minSlider.Limits(1), maxSlider.Value - 1);
-    else
-        maxSlider.Value = min(maxSlider.Limits(2), minSlider.Value + 1);
+if isempty(minSlider) || ~isvalid(minSlider) || isempty(maxSlider) || ~isvalid(maxSlider)
+    minSlider = findobj(fig, 'Tag', 'minWavelengthSlider');
+    maxSlider = findobj(fig, 'Tag', 'maxWavelengthSlider');
+end
+
+if isempty(minSlider) || isempty(maxSlider)
+    return;
+end
+
+if nargin >= 3 && ~isempty(src) && isvalid(src) && isfield(event, 'Value') && isfinite(event.Value)
+    tag = '';
+    if isprop(src, 'Tag')
+        tag = src.Tag;
     end
+
+    newValue = event.Value;
+
+    if strcmp(tag, 'maxWavelengthSlider')
+        lowEdge = minSlider.Value;
+        highEdge = newValue;
+    else
+        lowEdge = newValue;
+        highEdge = maxSlider.Value;
+    end
+
+    if lowEdge >= highEdge
+        if strcmp(tag, 'maxWavelengthSlider')
+            highEdge = lowEdge + 1;
+        else
+            lowEdge = highEdge - 1;
+        end
+    end
+
+    appData.liveBand = sort([lowEdge, highEdge]);
+    guidata(fig, appData);
+    appData = guidata(fig);
 end
 
 odemis.refreshBandDependent(fig, true);

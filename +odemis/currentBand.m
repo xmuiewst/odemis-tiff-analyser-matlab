@@ -6,7 +6,16 @@ maxSlider = [];
 
 if ~isempty(fig) && isvalid(fig)
     appData = guidata(fig);
+
     if isstruct(appData)
+        if isfield(appData, 'liveBand') && numel(appData.liveBand) == 2
+            liveBand = sort(appData.liveBand);
+            if liveBand(1) < liveBand(2)
+                band = liveBand;
+                return;
+            end
+        end
+
         if isfield(appData, 'minWavelengthSlider') && isvalid(appData.minWavelengthSlider)
             minSlider = appData.minWavelengthSlider;
         end
