@@ -1,8 +1,19 @@
 function exportAxesImage(ax, fig, baseName)
+if isempty(ax) || ~isvalid(ax)
+    uialert(fig, 'Nothing to export.', 'Export Error');
+    return;
+end
+
+dpi = 300;
+safeName = regexprep(baseName, '[^A-Za-z0-9_\-]', '_');
+if isempty(safeName)
+    safeName = 'plot';
+end
+
 [filename, pathname] = uiputfile( ...
-    {'*.png', 'PNG (*.png)'; '*.tif', 'TIFF (*.tif)'; '*.pdf', 'PDF (*.pdf)'; ...
-    '*.eps', 'EPS (*.eps)'; '*.svg', 'SVG (*.svg)'}, ...
-    'Export plot as image', sprintf('%s.png', strrep(baseName, ' ', '_')));
+    {'*.png', 'PNG (*.png)'; '*.tif', 'TIFF (*.tif)'; '*.pdf', 'PDF vector (*.pdf)'; ...
+     '*.jpg', 'JPEG (*.jpg)'; '*.emf', 'EMF vector (*.emf)'}, ...
+    'Export plot as image', sprintf('%s.png', safeName));
 
 if isequal(filename, 0) || isequal(pathname, 0)
     return;
@@ -15,17 +26,20 @@ if isempty(ext)
     ext = '.png';
 end
 
-dpi = 300;
-
 try
     switch lower(ext)
-        case {'.png', '.tif', '.tiff'}
-            print(fig, fullpath, ['-d' ext(2:end)], sprintf('-r%d', dpi));
+        case {'.pdf', '.emf'}
+            exportgraphics(ax, fullpath, 'ContentType', 'vector');
         otherwise
-            print(fig, fullpath, ['-d' ext(2:end)], '-vector');
+            exportgraphics(ax, fullpath, 'Resolution', dpi);
     end
 catch ME
     errordlg(sprintf('Image export failed: %s', ME.message), 'Export Error');
+    return;
+end
+
+if ~exist(fullpath, 'file')
+    errordlg('Image export failed: the file was not created.', 'Export Error');
     return;
 end
 
