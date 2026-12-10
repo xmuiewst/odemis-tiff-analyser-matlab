@@ -53,13 +53,42 @@ if isempty(cli)
 end
 
 cla(cli);
-imagesc(cli, map);
-axis(cli, 'image');
-odemis.applyMappingColormap(cli, mode, info.range);
-cb = colorbar(cli);
-cb.Label.String = info.units;
+visibleClim = [380, 780];
+info.visibleClim = visibleClim;
+info.outOfRange = [];
 
-title(cli, sprintf('%s [%s]', info.label, datestr(now, 'HH:MM:SS')));
+isWavelengthVisibleMode = strcmp(mode, 'peak_wl') || strcmp(mode, 'peak_wl_nm');
+
+if isWavelengthVisibleMode
+    [cdata, cmap, outOfRange] = odemis.buildVisibleWavelengthImage(map, visibleClim);
+    image(cli, cdata, 'CDataMapping', 'direct');
+    colormap(cli, cmap);
+    clim(cli, [1, size(cmap, 1)]);
+    axis(cli, 'image');
+    info.outOfRange = outOfRange;
+
+    cb = odemis.ensureColorbar(cli);
+    if ~isempty(cb)
+        cb.Label.String = 'Wavelength (nm)';
+        odemis.annotateWavelengthColorbar(cb, visibleClim, outOfRange);
+    end
+else
+    imagesc(cli, map);
+    axis(cli, 'image');
+    odemis.applyMappingColormap(cli, mode, info.range);
+    cb = odemis.ensureColorbar(cli);
+    if ~isempty(cb)
+        cb.Label.String = info.units;
+    end
+end
+
+title(cli, odemis.mappingTitle(info));
+
+appData.statusText = odemis.mappingStatusText(info);
+label = findobj(fig, 'Tag', 'statusLabel');
+if ~isempty(label)
+    label.Text = appData.statusText;
+end
 
 img3 = findobj(cli, 'Type', 'image');
 if ~isempty(img3)

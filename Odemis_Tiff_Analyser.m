@@ -37,10 +37,17 @@ centerGrid.Padding = [10 10 10 10];
 [ax3, ~] = odemis.createAxisWithControls(centerGrid, 2, 1, 'roiMappingAxes', 'ROI Mapping', fig);
 [ax4, ~] = odemis.createAxisWithControls(centerGrid, 2, 2, 'roiSpectrumAxes', 'ROI Spectrum', fig);
 
-bottomGrid = uigridlayout(mainGrid, [1, 3]);
+bottomGrid = uigridlayout(mainGrid, [1, 1]);
 bottomGrid.Layout.Row = 3;
 bottomGrid.Layout.Column = [1 3];
-bottomGrid.ColumnWidth = {'1x', '1x', 'fit'};
+
+statusLabel = uilabel(bottomGrid, ...
+    'Text', 'Ready. Import an ODEMIS TIFF to begin.', ...
+    'Tag', 'statusLabel', ...
+    'FontSize', 11, ...
+    'HorizontalAlignment', 'left');
+statusLabel.Layout.Row = 1;
+statusLabel.Layout.Column = 1;
 
 copyrightGrid = uigridlayout(mainGrid, [1, 1]);
 copyrightGrid.Layout.Row = 4;
@@ -64,5 +71,6 @@ appData.selectingROI = false;
 appData.simulationData = [];
 appData.currentROIMapType = 'intensity';
 appData.originalROIMap = [];
+appData.statusText = 'Ready. Import an ODEMIS TIFF to begin.';
 guidata(fig, appData);
 end

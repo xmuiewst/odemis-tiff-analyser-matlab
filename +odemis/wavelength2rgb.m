@@ -1,4 +1,6 @@
 function rgb = wavelength2rgb(wavelength)
+wavelength = min(max(double(wavelength), 380), 780);
+
 if wavelength <= 440
     r = (440 - wavelength) / (440 - 380);
     g = 0.0;

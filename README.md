@@ -42,6 +42,18 @@ Thirteen per-pixel mappings, selectable from the **Mapping** dropdown:
 
 The visible-light colormap is a physically based wavelength-to-RGB conversion, preserved from the original implementation. Every other mapping covers the full wavelength range of the file and is coloured with a standard colormap.
 
+#### Out-of-range wavelengths in the visible-light mode
+
+The visible-light colormap only maps 380-780 nm. Samples whose peak wavelength falls outside that window are **clamped to the visible band for colour, but marked explicitly rather than silently flattened**:
+
+- The colormap is extended with an **UV end band** (black to magenta, 16 levels) below 380 nm and an **IR end band** (dark red to brown, 16 levels) above 780 nm, so UV and IR pixels are visually distinct from the visible band instead of collapsing onto its first or last colour.
+- Within each end band the colour still ramps with wavelength, so two different UV peaks (for example 296 nm and 379 nm) render as two different colours instead of one.
+- The plot title reports the count, e.g. ``Peak Wavelength | out of 380-780 nm: 3 UV px``.
+- The status bar reports the count and the actual out-of-range span, e.g. ``Visible 380-780 nm | out of range: UV 3 px (296-380 nm, dark purple band)``.
+- The colourbar grows a ``UV`` and/or ``IR`` tick only when such pixels exist; when every pixel is inside the visible band the ticks are plain wavelengths.
+
+``wavelength2rgb`` itself clamps to [380, 780], so it can no longer return black for out-of-band input (black is reserved for the no-signal level).
+
 A **Smoothing** dropdown (none / 5 / 9 / 15 / 25 points, Hann window) applies before per-pixel fitting.
 
 ### Analysis
