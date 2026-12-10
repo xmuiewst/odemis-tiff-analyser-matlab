@@ -18,8 +18,12 @@ smoothPopup = findobj(fig, 'Tag', 'roiSmoothPopup');
 if ~isempty(smoothPopup) && isfield(appData, 'roiSmoothWindow')
     options.smoothWindow = appData.roiSmoothWindow;
 end
-if isfield(appData, 'ratioBands')
+if isfield(appData, 'ratioBands') && ~isempty(appData.ratioBands)
     options.ratioBands = appData.ratioBands;
+elseif isfield(options, 'band') && numel(options.band) == 2
+    band = options.band;
+    mid = (band(1) + band(2)) / 2;
+    options.ratioBands = [band(1), mid; mid, band(2)];
 end
 
 subset = appData.simulationData;

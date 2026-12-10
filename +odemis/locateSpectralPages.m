@@ -3,14 +3,20 @@ pages = struct();
 pages.preview = 0;
 pages.survey = 0;
 pages.concurrent = 0;
+pages.extraMaps = [];
 pages.spectrumStart = 0;
 pages.spectrumCount = 0;
+pages.confident = false;
 
 if isempty(imageTypes)
     return;
 end
 
 lowered = lower(imageTypes);
+
+nonSpectralNames = {'composited image', 'secondary electrons survey', ...
+    'secondary electrons concurrent', 'cl intensity', 'panchromatic', ...
+    'cl image', 'survey', 'concurrent'};
 
 for k = 1:numel(lowered)
     name = lowered{k};
@@ -30,9 +36,12 @@ if isempty(spectrumPages)
     spectrumPages = find(contains(lowered, 'spectrum') | contains(lowered, 'spectral'));
 end
 
-if isempty(spectrumPages)
-    candidate = setdiff(1:numel(lowered), ...
-        [pages.preview, pages.survey, pages.concurrent]);
+if ~isempty(spectrumPages)
+    pages.confident = true;
+else
+    reserved = [pages.preview, pages.survey, pages.concurrent];
+    candidate = setdiff(1:numel(lowered), reserved);
+    candidate = localDropNonSpectral(candidate, lowered, nonSpectralNames);
     if ~isempty(candidate)
         spectrumPages = candidate;
     end
@@ -42,5 +51,25 @@ if ~isempty(spectrumPages)
     spectrumPages = sort(spectrumPages(:))';
     pages.spectrumStart = spectrumPages(1);
     pages.spectrumCount = numel(spectrumPages);
+end
+
+reserved = [pages.preview, pages.survey, pages.concurrent];
+pages.extraMaps = setdiff(1:numel(lowered), [reserved, spectrumPages]);
+end
+
+function keep = localDropNonSpectral(candidate, lowered, nonSpectralNames)
+keep = [];
+for k = 1:numel(candidate)
+    name = lowered{candidate(k)};
+    isNonSpectral = false;
+    for m = 1:numel(nonSpectralNames)
+        if strcmp(strtrim(name), nonSpectralNames{m})
+            isNonSpectral = true;
+            break;
+        end
+    end
+    if ~isNonSpectral
+        keep(end + 1) = candidate(k);
+    end
 end
 end

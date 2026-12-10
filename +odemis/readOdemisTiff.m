@@ -22,25 +22,53 @@ end
 pages = odemis.locateSpectralPages(imageTypes);
 
 if pages.spectrumCount <= 0
-    error('No spectral pages found in TIFF file');
+    error('odemis:noSpectralData', ...
+        ['This TIFF has no spectral pages (found %d pages, none named "Spectrum"). ' ...
+        'It looks like an imaging-only CL dataset, not a spectral stack.'], numLayers);
+end
+
+wavelengths = odemis.parseChannelWavelengths(omeXML);
+numWavelengths = pages.spectrumCount;
+
+axisIsReal = numel(wavelengths) == numWavelengths;
+
+if ~axisIsReal
+    fallback = odemis.parseOmeXmlForWavelength(omeXML);
+    if numel(fallback) == numWavelengths
+        wavelengths = fallback(:);
+        axisIsReal = true;
+    end
+end
+
+if ~axisIsReal && ~pages.confident
+    error('odemis:notSpectralStack', ...
+        ['No unambiguous spectral stack in this TIFF: %d candidate page(s) but no page is named ' ...
+        '"Spectrum", and no per-channel wavelength metadata was found. ' ...
+        'Refusing to synthesise a wavelength axis.'], numWavelengths);
+end
+
+if ~axisIsReal
+    error('odemis:noWavelengthAxis', ...
+        ['Found %d spectral page(s) but could not recover a matching wavelength axis ' ...
+        '(metadata provides %d value(s)). Refusing to synthesise a 400-800 nm axis, ' ...
+        'which would produce physically meaningless results.'], ...
+        numWavelengths, numel(wavelengths));
 end
 
 firstLayer = imread(fullpath, pages.spectrumStart);
 [spectralRows, spectralCols] = size(firstLayer);
 
-wavelengths = odemis.parseChannelWavelengths(omeXML);
-numWavelengths = pages.spectrumCount;
+bytesNeeded = double(spectralRows) * double(spectralCols) * double(numWavelengths) * 2;
+bytesPerPixel = double(spectralRows) * double(spectralCols) * 2;
+bytesNeeded = bytesNeeded + bytesPerPixel * double(numWavelengths) * 4;
 
-if numel(wavelengths) ~= numWavelengths
-    fallback = odemis.parseOmeXmlForWavelength(omeXML);
-    if numel(fallback) == numWavelengths
-        wavelengths = fallback(:);
-    else
-        wavelengths = linspace(400, 800, numWavelengths)';
-        warning('odemis:defaultWavelengthAxis', ...
-            'Could not recover a wavelength axis matching %d spectral pages; using 400-800 nm.', ...
-            numWavelengths);
-    end
+available = odemis.availableMemoryBytes();
+if available > 0 && bytesNeeded > available * 0.6
+    error('odemis:cubeTooLarge', ...
+        ['This dataset needs about %.1f GB for the spectral cube (%dx%dx%d, uint16), ' ...
+        'but only %.1f GB appears available. Crop the acquisition or analyse a sub-region ' ...
+        'in ODEMIS first.'], ...
+        bytesNeeded / 2^30, spectralRows, spectralCols, numWavelengths, available / 2^30);
 end
 
 spectralCube = zeros(spectralRows, spectralCols, numWavelengths, 'uint16');

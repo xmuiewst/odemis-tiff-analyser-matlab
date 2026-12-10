@@ -26,6 +26,7 @@ switch lower(ext)
         save(fullPath, 'data');
     case '.xlsx'
         children = get(ax, 'Children');
+        data = [];
         for i = 1:length(children)
             if isa(children(i), 'matlab.graphics.chart.primitive.Line')
                 xdata = get(children(i), 'XData');
@@ -33,6 +34,18 @@ switch lower(ext)
                 data = [xdata(:), ydata(:)];
                 break;
             end
+        end
+        if isempty(data)
+            imageObj = findobj(ax, 'Type', 'image');
+            if ~isempty(imageObj)
+                data = double(imageObj(1).CData);
+                writecell({'Image CData'}, fullPath);
+                writematrix(data, fullPath, 'Range', 'A2');
+                return;
+            end
+            uialert(ancestor(ax, 'figure'), ...
+                'Nothing numeric on this axis to export to Excel.', 'No Data');
+            return;
         end
         headers = {'Wavelength (nm)', 'Intensity'};
         dataCell = [headers; num2cell(data)];

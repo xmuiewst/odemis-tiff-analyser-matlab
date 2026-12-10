@@ -32,7 +32,8 @@ try
     summaryRows(end + 1, :) = {'Wavelength bins', numel(data.wavelengths)};
     summaryRows(end + 1, :) = {'Wavelength min (nm)', min(data.wavelengths)};
     summaryRows(end + 1, :) = {'Wavelength max (nm)', max(data.wavelengths)};
-    summaryRows(end + 1, :) = {'Total pages', data.tiffInfo(1).FileSize};
+    summaryRows(end + 1, :) = {'Total pages', numel(data.tiffInfo)};
+    summaryRows(end + 1, :) = {'File size (bytes)', data.tiffInfo(1).FileSize};
 
     writecell(summaryRows, fullpath, 'Sheet', 'Summary');
 
