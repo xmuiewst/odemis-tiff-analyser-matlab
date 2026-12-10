@@ -2,6 +2,8 @@
 
 A MATLAB App for reading, exploring, analysing and re-exporting **ODEMIS / Delmic SPARC** cathodoluminescence (CL) spectral TIFF files.
 
+A step-by-step walkthrough in Chinese lives in [USAGE.md](USAGE.md) (启动、标准流程、每个功能、常见坑).
+
 **Verified round-trip with Odemis Viewer 3.4.1**: files exported by this app open in Odemis Viewer and are parsed by the official ODEMIS OME-TIFF reader logic. The exported four-image OME-XML, IFD mapping, per-page resolution, physical pixel size, instrument block and ``ExtraSettings` are reproduced page-for-page from the source acquisition.
 
 ODEMIS writes CL acquisitions as multi-page OME-TIFF stacks: a composited preview, a secondary-electron survey image, a concurrent image, and then one page per spectrometer wavelength bin. The wavelength axis is not a regular TIFF tag: it lives in the OME-XML ``ImageDescription` of the first page, one ``EmissionWavelength`` per ``Channel`` of the spectral ``Image``.
