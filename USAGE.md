@@ -139,7 +139,26 @@ Odemis_Tiff_Analyser
 
 只有主图下方有。选文件导入。导入后波长滑块自动设为该文件的实际范围。
 
-### 4.5b 主图的两种"视图"（重要）
+### 4.5b 主图的两种"视图"与坐标网格（重要）
+
+主图会显示两类内容，它们的**像素网格不同**，软件据此决定哪些操作可用：
+
+| 主图内容 | 像素网格 | 能点选像素？ | 能画 ROI 框？ |
+| --- | --- | --- | --- |
+| 任意映射（7 按钮） | 光谱网格（如 75×75） | ✅ | ✅ |
+| Display=CL Band Intensity | 光谱网格（同映射） | ✅ | ✅ |
+| Display=SEM Survey / Concurrent / Preview | SEM 图像像素（如 512×384） | ❌ | ❌ |
+
+显示 SEM 类图层时，状态栏会提示：
+
+> Main panel: raw layer "SEM Survey (as acquired)" (different pixel grid; pixel picking and ROI overlay disabled)
+
+此时：
+- 点图像**不会**改变右上光谱
+- ROI 框和像素标记**不显示**（避免画在错误的坐标上）
+- 色标自动按该图层的实际数值范围重设（不会沿用上一个映射的波长范围）
+
+在 SEM 视图下点 `Select ROI` 或 `Line Scan`，软件会**自动切回映射视图**再让你框选，因为 ROI 本身是光谱网格上的概念。
 
 主图有两种显示模式，**各自记住对方的设置**：
 

@@ -5,6 +5,14 @@ if isempty(appData.simulationData) || ~isfield(appData.simulationData, 'spectral
     return;
 end
 
+if ~odemis.mainAxesUsesSpectralGrid(appData)
+    appData.totalView = 'mapping';
+    guidata(fig, appData);
+    odemis.renderTotalMap(fig, guidata(fig));
+    odemis.drawMainOverlays(fig, guidata(fig));
+    appData = guidata(fig);
+end
+
 hasRoi = isfield(appData, 'roiPoints') && size(appData.roiPoints, 1) == 2;
 if hasRoi
     uialert(fig, ['Click two points on EITHER the main map or the ROI map. ' ...

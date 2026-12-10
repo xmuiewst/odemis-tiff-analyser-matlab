@@ -12,6 +12,10 @@ if isempty(img)
     return;
 end
 
+if ~odemis.mainAxesUsesSpectralGrid(appData)
+    return;
+end
+
 i_total = appData.selectedPixelTotal(1);
 j_total = appData.selectedPixelTotal(2);
 
