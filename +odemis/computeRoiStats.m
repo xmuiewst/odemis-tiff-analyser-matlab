@@ -10,5 +10,5 @@ if isfield(appData, 'roiSmoothWindow') && ~isempty(appData.roiSmoothWindow)
     options.smoothWindow = appData.roiSmoothWindow;
 end
 
-stats = odemis.roiAverageSpectrum(appData.simulationData, rowRange, colRange, options);
+stats = odemis.roiAverageSpectrum(odemis.activeData(appData), rowRange, colRange, options);
 end

@@ -50,6 +50,8 @@ end
 
 stats.gaussianFit = odemis.nonlinearSpectrumFit(wavelengths, meanSpectrum, 'gaussian');
 stats.lorentzianFit = odemis.nonlinearSpectrumFit(wavelengths, meanSpectrum, 'lorentzian');
+stats.multiPeakGaussian = odemis.fitMultiPeakSpectrum(wavelengths, meanSpectrum, 'gaussian', 4);
+stats.multiPeakLorentzian = odemis.fitMultiPeakSpectrum(wavelengths, meanSpectrum, 'lorentzian', 4);
 
 smoothWindow = 1;
 if isfield(options, 'smoothWindow') && ~isempty(options.smoothWindow)

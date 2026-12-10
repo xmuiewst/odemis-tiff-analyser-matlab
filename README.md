@@ -56,6 +56,34 @@ The visible-light colormap only maps 380-780 nm. Samples whose peak wavelength f
 
 A **Smoothing** dropdown (none / 5 / 9 / 15 / 25 points, Hann window) applies before per-pixel fitting.
 
+### Spectral fitting and denoising
+
+Per-pixel and ROI spectra can be fitted with either a single peak or a **multi-peak superposition**:
+
+- ``fitMultiPeakSpectrum` decomposes a spectrum into up to N Gaussian or Lorentzian components using matching-pursuit initialisation followed by a joint separable least-squares refinement. Amplitude and baseline are solved analytically for a given set of centres and widths, so only 2N bounded parameters are searched.
+- Peak count is selected automatically by trying N-1, N and N+1 and maximising R-squared with a small complexity penalty.
+- Each component reports centre, FWHM, amplitude and integrated area.
+- The ROI average spectrum window overlays the multi-peak model and each individual component.
+
+Denoising options (applied to a working copy, the original data is kept):
+
+- **Savitzky-Golay** 11 or 21 points, cubic order, implemented directly so no Signal Processing Toolbox is required.
+- **PCA** with 4, 8 or 16 components, decomposing the cube across the spectral axis and reconstructing from the leading components. Reports the explained variance.
+
+### Excitation and temperature dependence
+
+The **Trend / Fit Panel** accumulates ROI measurements (excitation value, peak wavelength, FWHM, peak energy) and fits:
+
+- **Varshni** ``E(T) = E0 - alpha*T^2/(T+beta)`` for peak energy versus temperature.
+- **Arrhenius** ``I(T) = I0 / (1 + C*exp(-Ea/kT))`` for intensity quenching, reporting the activation energy in eV.
+- **Linear**, **quadratic** and **power-law** trends for peak energy versus acceleration voltage.
+
+All three have been verified against synthetic data with known parameters: Varshni recovers E0, alpha and beta exactly; Arrhenius recovers Ea and C exactly.
+
+### Export formats
+
+- **Spectral cube**: ``.mat` (v7.3, so cubes above 2 GB work) or ``.h5` / ``.hdf5`` with ``/cube``, ``/wavelengths_nm`` and attributes carrying the pixel size and source path. Suitable for Python (h5py) or MATLAB ML pipelines.
+- **Publication figure**: ``exportPublicationFigure`` renders at 600 dpi (PNG/TIFF) or as vector (PDF/EPS) with a true physical **scale bar** derived from the acquisition pixel size, tight margins and no UI chrome.
 ### Analysis
 
 - **Line scan**: click two points on the mapping image. Produces the intensity profile along the line, peak-wavelength and centroid traces, and a spectral waterfall, all in physical distance (nm) using the acquisition pixel size.

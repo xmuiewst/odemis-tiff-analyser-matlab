@@ -26,7 +26,7 @@ elseif isfield(options, 'band') && numel(options.band) == 2
     options.ratioBands = [band(1), mid; mid, band(2)];
 end
 
-subset = appData.simulationData;
+subset = odemis.activeData(appData);
 if isfield(appData, 'roiPoints') && size(appData.roiPoints, 1) == 2
     point1 = appData.roiPoints(1, :);
     point2 = appData.roiPoints(2, :);

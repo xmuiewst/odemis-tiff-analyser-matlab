@@ -1,6 +1,6 @@
 function createVisualizationControls(panel, fig)
 gridLayout = uigridlayout(panel, [1, 3]);
-gridLayout.RowHeight = repmat({'fit'}, 1, 20);
+gridLayout.RowHeight = repmat({'fit'}, 1, 25);
 gridLayout.ColumnWidth = {'fit', 'fit', '1x'};
 gridLayout.Padding = [10, 10, 10, 10];
 
@@ -85,4 +85,35 @@ exportReportBtn = uibutton(gridLayout, 'push', 'Text', 'Export Report', ...
     'ButtonPushedFcn', @(btn, event) odemis.exportAnalysisReport(fig));
 exportReportBtn.Layout.Row = 19;
 exportReportBtn.Layout.Column = [1 2];
+
+exportCubeBtn = uibutton(gridLayout, 'push', 'Text', 'Export Cube (.mat/.h5)', ...
+    'Tag', 'exportCubeButton', ...
+    'ButtonPushedFcn', @(btn, event) odemis.onExportCube(fig));
+exportCubeBtn.Layout.Row = 20;
+exportCubeBtn.Layout.Column = [1 2];
+
+pubFigBtn = uibutton(gridLayout, 'push', 'Text', 'Publication Figure', ...
+    'Tag', 'pubFigureButton', ...
+    'ButtonPushedFcn', @(btn, event) odemis.onExportPublicationFigure(fig));
+pubFigBtn.Layout.Row = 21;
+pubFigBtn.Layout.Column = [1 2];
+
+trendBtn = uibutton(gridLayout, 'push', 'Text', 'Trend / Fit Panel', ...
+    'Tag', 'trendButton', ...
+    'ButtonPushedFcn', @(btn, event) odemis.showTrendPanel(fig));
+trendBtn.Layout.Row = 22;
+trendBtn.Layout.Column = [1 2];
+
+denoiseLabel = uilabel(gridLayout, 'Text', 'Denoise:', 'FontSize', 10);
+denoiseLabel.Layout.Row = 23;
+denoiseLabel.Layout.Column = 1;
+
+denoisePopup = uidropdown(gridLayout, ...
+    'Items', {'Off', 'Savitzky-Golay 11p', 'Savitzky-Golay 21p', 'PCA 4 comp', 'PCA 8 comp', 'PCA 16 comp'}, ...
+    'ItemsData', {'off', 'sg11', 'sg21', 'pca4', 'pca8', 'pca16'}, ...
+    'Value', 'off', ...
+    'Tag', 'denoisePopup', ...
+    'ValueChangedFcn', @(src, event) odemis.onDenoiseChanged(fig, src.Value));
+denoisePopup.Layout.Row = 23;
+denoisePopup.Layout.Column = [2 3];
 end

@@ -8,7 +8,8 @@ rowEnd = max(point1(1), point2(1));
 colStart = min(point1(2), point2(2));
 colEnd = max(point1(2), point2(2));
 
-if isfield(appData.simulationData, 'totalSpectra') && ~isempty(appData.simulationData.totalSpectra)
+activeSim = odemis.activeData(appData);
+if isfield(activeSim, 'totalSpectra') && ~isempty(activeSim.totalSpectra)
     wavelengthRange = odemis.currentBand(fig, appData.simulationData);
 
     roiRows = rowEnd - rowStart + 1;
@@ -20,7 +21,7 @@ if isfield(appData.simulationData, 'totalSpectra') && ~isempty(appData.simulatio
         for j = 1:roiCols
             orig_i = rowStart + i - 1;
             orig_j = colStart + j - 1;
-            spectrum = appData.simulationData.totalSpectra{orig_i, orig_j};
+            spectrum = activeSim.totalSpectra{orig_i, orig_j};
             if ~isempty(spectrum)
                 inBand = spectrum(:, 1) >= wavelengthRange(1) & ...
                     spectrum(:, 1) <= wavelengthRange(2);

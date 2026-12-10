@@ -9,8 +9,9 @@ colStart = min(point1(2), point2(2));
 orig_i = rowStart + i - 1;
 orig_j = colStart + j - 1;
 
-if isfield(appData.simulationData, 'totalSpectra') && ~isempty(appData.simulationData.totalSpectra)
-    spectrum = appData.simulationData.totalSpectra{orig_i, orig_j};
+activeSim = odemis.activeData(appData);
+if isfield(activeSim, 'totalSpectra') && ~isempty(activeSim.totalSpectra)
+    spectrum = activeSim.totalSpectra{orig_i, orig_j};
     if ~isempty(spectrum)
         cla(appData.ax4);
         plot(appData.ax4, spectrum(:, 1), spectrum(:, 2), 'LineWidth', 2);
