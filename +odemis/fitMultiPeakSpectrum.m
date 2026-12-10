@@ -37,10 +37,13 @@ smoothed = odemis.smoothSpectrum(signal, 9);
 candidateCount = localCountPeaks(wavelengths, smoothed, maxPeaks);
 
 best = [];
-bestScore = -Inf;
+bestBic = Inf;
 
 tries = unique([candidateCount - 1, candidateCount, candidateCount + 1]);
 tries = tries(tries >= 1 & tries <= maxPeaks);
+
+nPoints = numel(wavelengths);
+totalVariance = sum((intensities - mean(intensities)) .^ 2);
 
 for numPeaks = tries
     attempt = localFitWithCount(wavelengths, intensities, smoothed, model, ...
@@ -48,9 +51,16 @@ for numPeaks = tries
     if ~attempt.valid
         continue;
     end
-    score = attempt.rsquare - 0.002 * numPeaks;
-    if score > bestScore
-        bestScore = score;
+
+    rss = (1 - attempt.rsquare) * totalVariance;
+    if rss <= 0
+        rss = eps;
+    end
+    numParams = 3 * numPeaks + 1;
+    bic = nPoints * log(rss / nPoints) + numParams * log(nPoints);
+
+    if bic < bestBic
+        bestBic = bic;
         best = attempt;
     end
 end

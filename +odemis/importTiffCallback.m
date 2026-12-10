@@ -36,6 +36,8 @@ try
         'fullpath', data.fullpath ...
         );
     appData.displayMode = 'clband';
+    appData.totalMappingMode = 'intensity';
+    appData.roiMappingMode = 'intensity';
     appData.selectedPixelTotal = [1, 1];
     appData.skippedPages = data.skippedPages;
 

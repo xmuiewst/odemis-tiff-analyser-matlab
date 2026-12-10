@@ -69,6 +69,7 @@ if ~isempty(data.totalSpectra) && i_total <= size(data.totalSpectra, 1) && ...
     spectrum = data.totalSpectra{i_total, j_total};
     if ~isempty(spectrum) && size(spectrum, 2) >= 2
         plot(ax2, spectrum(:, 1), spectrum(:, 2), 'LineWidth', 2, 'DisplayName', 'Simulation');
+        ax2.UserData = struct('wavelengths', spectrum(:, 1), 'intensities', spectrum(:, 2));
     end
 end
 

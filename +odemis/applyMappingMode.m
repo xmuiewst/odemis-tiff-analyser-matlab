@@ -1,4 +1,4 @@
-function appData = applyMappingMode(fig, mode, appData)
+function appData = applyMappingMode(fig, which, appData)
 if nargin < 3 || isempty(appData)
     appData = guidata(fig);
 end
@@ -8,26 +8,35 @@ if isempty(appData.simulationData) || ~isfield(appData.simulationData, 'spectral
     return;
 end
 
-minSlider = findobj(fig, 'Tag', 'minWavelengthSlider');
-maxSlider = findobj(fig, 'Tag', 'maxWavelengthSlider');
-options = struct();
-if ~isempty(minSlider) && ~isempty(maxSlider)
-    options.band = sort([minSlider.Value, maxSlider.Value]);
+isRoi = strcmp(which, 'roi');
+
+if isRoi
+    targetTag = 'roiMappingAxes';
+    mode = odemis.fieldOrDefault(appData, 'roiMappingMode', 'intensity');
+    cmapKey = odemis.fieldOrDefault(appData, 'roiColormap', 'parula');
+else
+    targetTag = 'totalMappingAxes';
+    mode = odemis.fieldOrDefault(appData, 'totalMappingMode', 'intensity');
+    cmapKey = odemis.fieldOrDefault(appData, 'totalColormap', 'parula');
 end
-smoothPopup = findobj(fig, 'Tag', 'roiSmoothPopup');
-if ~isempty(smoothPopup) && isfield(appData, 'roiSmoothWindow')
+
+data = odemis.activeData(appData);
+axInfo = odemis.axisInfo(data);
+
+options = struct();
+options.band = odemis.currentBand(fig, data);
+if isfield(appData, 'roiSmoothWindow') && ~isempty(appData.roiSmoothWindow)
     options.smoothWindow = appData.roiSmoothWindow;
 end
 if isfield(appData, 'ratioBands') && ~isempty(appData.ratioBands)
     options.ratioBands = appData.ratioBands;
-elseif isfield(options, 'band') && numel(options.band) == 2
-    band = options.band;
-    mid = (band(1) + band(2)) / 2;
-    options.ratioBands = [band(1), mid; mid, band(2)];
+elseif numel(options.band) == 2
+    mid = (options.band(1) + options.band(2)) / 2;
+    options.ratioBands = [options.band(1), mid; mid, options.band(2)];
 end
 
-subset = odemis.activeData(appData);
-if isfield(appData, 'roiPoints') && size(appData.roiPoints, 1) == 2
+subset = data;
+if isRoi && isfield(appData, 'roiPoints') && size(appData.roiPoints, 1) == 2
     point1 = appData.roiPoints(1, :);
     point2 = appData.roiPoints(2, :);
     r0 = max(1, min(point1(1), point2(1)));
@@ -51,80 +60,100 @@ catch ME
 end
 close(hWait);
 
-cli = findobj(fig, 'Tag', 'roiMappingAxes');
-if isempty(cli)
+targetAx = findobj(fig, 'Tag', targetTag);
+if isempty(targetAx)
     return;
 end
 
-cla(cli);
-visibleClim = [380, 780];
-info.visibleClim = visibleClim;
-info.outOfRange = [];
+if odemis.isFwhmMode(mode)
+    fwhmDropdown = findobj(fig, 'Tag', sprintf('%sFwhmDropdown', which));
+    if ~isempty(fwhmDropdown)
+        fwhmDropdown.Value = mode;
+    end
+end
 
-axInfo = odemis.axisInfo(subset);
-if ~axInfo.isWavelength && (strcmp(mode, 'peak_wl') || strcmp(mode, 'peak_wl_nm'))
-    mode = 'peak_wl_turbo';
+cmapDropdown = findobj(fig, 'Tag', sprintf('%sColormapDropdown', which));
+if ~isempty(cmapDropdown)
+    validKeys = cmapDropdown.ItemsData;
+    if any(strcmp(cmapKey, validKeys))
+        cmapDropdown.Value = cmapKey;
+    end
+end
+
+useVisible = strcmpi(cmapKey, 'visible') && strcmp(mode, 'peak_wl') && axInfo.isWavelength;
+if strcmpi(cmapKey, 'visible') && ~axInfo.isWavelength
+    cmapKey = 'turbo';
+end
+
+if ~axInfo.isWavelength && strcmp(mode, 'peak_wl')
     info.label = 'Peak Channel';
     info.units = 'channel';
 end
 
-isWavelengthVisibleMode = (strcmp(mode, 'peak_wl') || strcmp(mode, 'peak_wl_nm')) && axInfo.isWavelength;
+cla(targetAx);
 
-if isWavelengthVisibleMode
+if useVisible
+    visibleClim = [380, 780];
     [cdata, cmap, outOfRange] = odemis.buildVisibleWavelengthImage(map, visibleClim);
-    image(cli, cdata, 'CDataMapping', 'direct');
-    colormap(cli, cmap);
-    clim(cli, [1, size(cmap, 1)]);
-    axis(cli, 'image');
-    info.outOfRange = outOfRange;
-
-    cb = odemis.ensureColorbar(cli);
+    image(targetAx, cdata, 'CDataMapping', 'direct');
+    colormap(targetAx, cmap);
+    clim(targetAx, [1, size(cmap, 1)]);
+    axis(targetAx, 'image');
+    cb = odemis.ensureColorbar(targetAx);
     if ~isempty(cb)
         cb.Label.String = 'Wavelength (nm)';
         odemis.annotateWavelengthColorbar(cb, visibleClim, outOfRange);
     end
+    info.outOfRange = outOfRange;
 else
-    imagesc(cli, map);
-    axis(cli, 'image');
-    odemis.applyMappingColormap(cli, mode, info.range);
-    cb = odemis.ensureColorbar(cli);
+    imagesc(targetAx, map);
+    axis(targetAx, 'image');
+    colormap(targetAx, odemis.colormapFor(cmapKey));
+    odemis.safeClim(targetAx, info.range);
+    cb = odemis.ensureColorbar(targetAx);
     if ~isempty(cb)
         cb.Label.String = info.units;
     end
 end
 
-if ~axInfo.isWavelength
-    info.units = 'channel';
-    if contains(info.label, 'Wavelength')
-        info.label = strrep(info.label, 'Wavelength', 'Channel');
+title(targetAx, odemis.mappingTitle(info));
+
+img = findobj(targetAx, 'Type', 'image');
+if ~isempty(img)
+    if isRoi
+        set(img, 'ButtonDownFcn', @(src, event) odemis.selectPixelROI(src, event, fig));
+    else
+        set(img, 'ButtonDownFcn', @(src, event) odemis.selectPixel(src, event, 'total'));
     end
 end
 
-title(cli, odemis.mappingTitle(info));
+if isRoi
+    appData.currentROIMapType = mode;
+    appData.currentROIMapData = map;
+    appData.currentROIMapInfo = info;
+    appData.originalROIMap = map;
+else
+    appData.currentTotalMapType = mode;
+    appData.currentTotalMapData = map;
+    appData.currentTotalMapInfo = info;
+end
 
 statusText = odemis.mappingStatusText(info);
 if strcmp(axInfo.mode, 'angle-resolved')
     statusText = sprintf('%s | angle-resolved dataset', statusText);
-    if ~axInfo.isWavelength
-        statusText = sprintf('%s | spectral axis uncalibrated (channel index)', statusText);
-    end
+end
+if ~axInfo.isWavelength
+    statusText = sprintf('%s | axis uncalibrated (channel index)', statusText);
 end
 appData.statusText = statusText;
 label = findobj(fig, 'Tag', 'statusLabel');
 if ~isempty(label)
-    label.Text = appData.statusText;
+    label.Text = statusText;
 end
 
-img3 = findobj(cli, 'Type', 'image');
-if ~isempty(img3)
-    set(img3, 'ButtonDownFcn', @(src, event) odemis.selectPixelROI(src, event, fig));
-end
-
-appData.currentROIMapType = mode;
-appData.currentROIMapData = map;
-appData.currentROIMapInfo = info;
-appData.originalROIMap = map;
 guidata(fig, appData);
 
-odemis.updateROIMappingDisplay(fig);
+if isRoi
+    odemis.updateROIMappingDisplay(fig);
+end
 end

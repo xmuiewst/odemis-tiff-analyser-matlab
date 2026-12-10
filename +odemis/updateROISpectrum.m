@@ -22,6 +22,7 @@ if isfield(activeSim, 'totalSpectra') && ~isempty(activeSim.totalSpectra)
 
         cla(appData.ax4);
         plot(appData.ax4, wavelength, avgSpectrum, 'LineWidth', 2);
+        appData.ax4.UserData = struct('wavelengths', wavelength, 'intensities', avgSpectrum);
         title(appData.ax4, 'ROI Average Spectrum');
         xlabel(appData.ax4, 'Wavelength (nm)');
         ylabel(appData.ax4, 'Intensity');

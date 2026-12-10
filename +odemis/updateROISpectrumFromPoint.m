@@ -15,6 +15,7 @@ if isfield(activeSim, 'totalSpectra') && ~isempty(activeSim.totalSpectra)
     if ~isempty(spectrum)
         cla(appData.ax4);
         plot(appData.ax4, spectrum(:, 1), spectrum(:, 2), 'LineWidth', 2);
+        appData.ax4.UserData = struct('wavelengths', spectrum(:, 1), 'intensities', spectrum(:, 2));
         title(appData.ax4, sprintf('ROI Point Spectrum (Pixel [%d, %d])', i, j));
         xlabel(appData.ax4, 'Wavelength (nm)');
         ylabel(appData.ax4, 'Intensity');

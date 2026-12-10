@@ -11,7 +11,7 @@ switch mode
     case 'intensity'
         [map, info] = localBandIntensity(data, options);
 
-    case {'peak_wl', 'peak_wl_jet', 'peak_wl_turbo', 'peak_wl_hsv'}
+    case 'peak_wl'
         map = odemis.computePeakWavelengthMap(data);
         info.label = 'Peak Wavelength';
         info.units = 'nm';

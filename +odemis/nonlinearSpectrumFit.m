@@ -64,7 +64,7 @@ end
 if ~isfinite(residual) || ~isfinite(center) || ~isfinite(width)
     return;
 end
-if width >= maxWidth * 0.995 || amplitude <= 0
+if width >= maxWidth * 0.5 || amplitude <= 0
     return;
 end
 
@@ -73,6 +73,11 @@ if total > 0
     rsquare = 1 - residual / total;
 else
     rsquare = NaN;
+end
+
+minRsquare = 0.4;
+if ~isfinite(rsquare) || rsquare < minRsquare
+    return;
 end
 
 fit.center = center;

@@ -11,13 +11,22 @@ if minSlider.Value > maxSlider.Value
 end
 
 odemis.updateDisplays(fig);
+
+if isempty(appData.simulationData) || ~isfield(appData.simulationData, 'spectralCube')
+    return;
+end
+
+bandDependent = {'intensity', 'band_ratio'};
+
+totalMode = odemis.fieldOrDefault(appData, 'totalMappingMode', 'intensity');
+if any(strcmp(totalMode, bandDependent))
+    odemis.applyMappingMode(fig, 'total', guidata(fig));
+end
+
 if isfield(appData, 'roiPoints') && size(appData.roiPoints, 1) == 2
-    mode = 'intensity';
-    if isfield(appData, 'mappingMode') && ~isempty(appData.mappingMode)
-        mode = appData.mappingMode;
-    end
-    if strcmp(mode, 'intensity') || strcmp(mode, 'band_ratio')
-        odemis.applyMappingMode(fig, mode, guidata(fig));
+    roiMode = odemis.fieldOrDefault(appData, 'roiMappingMode', 'intensity');
+    if any(strcmp(roiMode, bandDependent))
+        odemis.applyMappingMode(fig, 'roi', guidata(fig));
     end
 end
 end

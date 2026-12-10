@@ -37,6 +37,9 @@ centerGrid.Padding = [10 10 10 10];
 [ax3, ~] = odemis.createAxisWithControls(centerGrid, 2, 1, 'roiMappingAxes', 'ROI Mapping', fig);
 [ax4, ~] = odemis.createAxisWithControls(centerGrid, 2, 2, 'roiSpectrumAxes', 'ROI Spectrum', fig);
 
+odemis.enableSpectrumClickFit(fig, ax2);
+odemis.enableSpectrumClickFit(fig, ax4);
+
 bottomGrid = uigridlayout(mainGrid, [1, 1]);
 bottomGrid.Layout.Row = 3;
 bottomGrid.Layout.Column = [1 3];
@@ -71,6 +74,10 @@ appData.selectingROI = false;
 appData.simulationData = [];
 appData.currentROIMapType = 'intensity';
 appData.originalROIMap = [];
+appData.totalMappingMode = 'intensity';
+appData.roiMappingMode = 'intensity';
+appData.totalColormap = 'parula';
+appData.roiColormap = 'parula';
 appData.statusText = 'Ready. Import an ODEMIS TIFF to begin.';
 guidata(fig, appData);
 end

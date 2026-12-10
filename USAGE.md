@@ -63,23 +63,43 @@ Odemis_Tiff_Analyser
 **常见错误**：在左下 ROI 图上点——那里点不动，ROI 只在左上图定义。
 
 ### 第 5 步：选映射类型
-右侧 `Mapping` 下拉，13 种：
+映射按钮就在**两张图各自的下方**，主图和 ROI 图可以各选各的、互不影响。
 
-| 映射 | 物理量 | 色图 |
+每张图下方三行：
+
+```
+[Intensity][Peak WL][Peak Int][Centroid]
+[Ratio][Integ][R2][FWHM ▼]
+[Color ▼][ImportTIFF/—][Export ▼]
+```
+
+- **FWHM ▼** 合并了三种算法：half-max / Gaussian / Lorentzian
+- **Color ▼** 独立选颜色轴：Visible(380-780) / Parula / Turbo / Jet / HSV / Gray / Hot / Bone
+- **Export ▼** 合并了保存入口（图片/数据 或 OME-TIFF）
+
+点 `Peak WL` 让主图显示峰值波长，同时在 ROI 图点 `FWHM` 选高斯——两张图会同时显示不同映射。
+
+按钮对应的 7 种映射 + FWHM 三选：
+
+| 按钮 | 物理量 | 说明 |
 | --- | --- | --- |
-| intensity | 波段积分强度 | parula |
-| peak_wl | 峰值波长 | **可见光真彩**（380–780 nm） |
-| peak_wl_jet / turbo / hsv | 峰值波长 | 全波段标准色图 |
-| fwhm | 半高宽（半高交叉法，最快） | parula |
-| fwhm_gauss | 半高宽（高斯拟合，最准，慢） | parula |
-| fwhm_lorentz | 半高宽（洛伦兹拟合） | parula |
-| peak_intensity | 峰值强度 | parula |
-| centroid | 光谱质心 | turbo |
-| band_ratio | 两段波段比 | parula |
-| integrated_top | 全谱积分 | parula |
-| fit_rsquare | 高斯拟合优度 | parula（0–1） |
+| Intensity | 波段积分强度 | 跟随波长滑块 |
+| Peak WL | 峰值波长 | 配 Visible 色图即真彩 |
+| Peak Int | 峰值强度 | 全谱最大计数 |
+| Centroid | 光谱质心 | 加权平均波长 |
+| Ratio | 两段波段比 | 默认按滑块区间对半分 |
+| Integ | 全谱积分 | 与 Intensity 不同，固定全波段 |
+| R2 | 高斯拟合优度 | 0–1，判断拟合可信度 |
+| FWHM ▼ | 半高宽 | 三选：half-max / Gaussian / Lorentzian |
 
-**性能提示**：`fwhm_gauss` 每像素约 0.35 ms，100×100 的 ROI 要 30 秒以上；`fwhm` 是瞬间完成。先看 `fwhm` 再决定要不要精拟合。
+颜色轴独立选择，不再和映射绑定：
+
+| 颜色 | 用途 |
+| --- | --- |
+| Visible (380-780) | 仅 Peak WL 生效，物理真彩，越界值用 UV/IR 端色带标注 |
+| Parula / Turbo / Jet / HSV / Gray / Hot / Bone | 任意映射通用 |
+
+**性能提示**：FWHM Gaussian 每像素约 0.35 ms，75×75 全图要 1–2 秒；FWHM half-max 是瞬间完成。先看 half-max 再决定要不要精拟合。
 
 ### 第 6 步：定量分析
 点右侧 `ROI Avg Spectrum`，弹出平均光谱窗口：
@@ -145,11 +165,36 @@ Odemis_Tiff_Analyser
 
 **重要**：Varshni 和 Arrhenius 是温度定律。填加速电压时用这两个，数学上能出数但没有物理含义——填电压请用 Linear/Power。
 
-## 5. 左下角旧按钮说明
+## 5. 点击光谱自动拟合
 
-`FWHM` / `Peak WL` / `Peak Intensity` / `Original` 是早期版本留下的快捷按钮，**仍然可用**，但功能被 `Mapping` 下拉完全覆盖。
+**在任一光谱图上点一下**，自动完成多峰拟合并标注（复刻 ODEMIS 效果）：
 
-建议统一用 `Mapping` 下拉：色图更多、支持平滑参数、AR 数据下会自动改标签。旧按钮只作快速对照。
+- 原光谱保持蓝色实线不变
+- 拟合曲线用深灰虚线叠加
+- 各分量用彩色点线分别画出
+- 每个峰标注 **中心波长 / FWHM / 峰强度**
+- 中心位置画垂直虚线
+- 标题显示分量数与 R²
+
+峰数由 BIC 准则自动选择，单峰不会被拆成多个。实测：单峰合成谱正确识别为 1 峰；三峰合成谱精确恢复 450/25、520/40、610/70（R²=1.00000）。
+
+## 6. 关于拟合失败
+
+FWHM 类映射对每个像素单独做**单峰**拟合。若该像素光谱实际是多峰（近带边 + 缺陷带），单峰拟合会失败。
+
+软件主动剔除这类失败结果：
+
+- 拟合宽度超过光谱窗口一半 → 无效
+- 拟合 R² 低于 0.4 → 无效
+
+无效像素显示为 0（映射图上最暗色）。6kV 文件实测：
+
+| 映射 | 修复前最大 FWHM | 修复后 |
+| --- | --- | --- |
+| FWHM Gaussian | 300.6 nm | 60.9 nm |
+| FWHM Lorentzian | 418.1 nm | 57.6 nm |
+
+要分析这类多峰光谱，用**点击光谱自动拟合**拿多峰分解结果。
 
 ## 6. 角分辨（AR）数据
 
