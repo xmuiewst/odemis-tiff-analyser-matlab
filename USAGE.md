@@ -183,7 +183,7 @@ Odemis_Tiff_Analyser
 | `Display Mode ▼` | 主图显示哪个**原始图层**：CL 波段积分 / SEM 巡视图 / 并发图 / RGB 预览。后三个是采集时存的真实图像，不随滑块和 ROImap 变化 |
 | `Smoothing ▼` | 逐像素**拟合前**的平滑（None/5/9/15/25 点）。只影响 FWHM 类映射，不改显示数据 |
 | `Denoise ▼` | 对**工作数据**去噪（SG 11/21 点、PCA 4/8/16 主成分）。会改所有下游结果，切回 Off 可恢复 |
-| `Min/Max WL` | 积分波段滑块。**拖动过程中实时更新**主图和 ROI 图上所有依赖波段的映射（`Intensity`、`Ratio`，以及 Display=SEM 之外的 CL 波段图）；不依赖波段的映射（`Peak WL`、`FWHM`、`Centroid` 等）不重算，所以拖动不会卡 |
+| `Min/Max WL` | 积分波段滑块。**拖动过程中实时更新主图和 ROI 图**上依赖波段的映射（`Intensity`、`Ratio` 的默认分段会跟着滑块对半分），标题和色标同步刷新；不弹进度条，实测 13–17 帧/秒。不依赖波段的映射（`Peak WL`、`FWHM`、`Centroid` 等）完全不重算。像素数超过 30000 的大图不做实时刷新，松手后更新 |
 | `Select ROI` | 进入框选模式，然后在**主图**上点两个对角点 |
 | `Analysis ▼` + `Open` | 打开：线扫 / ROI 平均光谱 / 趋势拟合面板 |
 | `Export ▼` + `Export` | 导出：分析报告 xlsx / 光谱立方体 mat-h5 / 出版级图 |

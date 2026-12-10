@@ -1,6 +1,9 @@
-function appData = applyMappingMode(fig, which, appData)
+function appData = applyMappingMode(fig, which, appData, quiet)
 if nargin < 3 || isempty(appData)
     appData = guidata(fig);
+end
+if nargin < 4 || isempty(quiet)
+    quiet = false;
 end
 
 if isempty(appData.simulationData) || ~isfield(appData.simulationData, 'spectralCube')
@@ -23,17 +26,7 @@ end
 data = odemis.activeData(appData);
 axInfo = odemis.axisInfo(data);
 
-options = struct();
-options.band = odemis.currentBand(fig, data);
-if isfield(appData, 'roiSmoothWindow') && ~isempty(appData.roiSmoothWindow)
-    options.smoothWindow = appData.roiSmoothWindow;
-end
-if isfield(appData, 'ratioBands') && ~isempty(appData.ratioBands)
-    options.ratioBands = appData.ratioBands;
-elseif numel(options.band) == 2
-    mid = (options.band(1) + options.band(2)) / 2;
-    options.ratioBands = [options.band(1), mid; mid, options.band(2)];
-end
+options = odemis.buildMappingOptions(fig, appData, data);
 
 subset = data;
 if isRoi && isfield(appData, 'roiPoints') && size(appData.roiPoints, 1) == 2
@@ -46,19 +39,26 @@ if isRoi && isfield(appData, 'roiPoints') && size(appData.roiPoints, 1) == 2
     subset.spectralCube = subset.spectralCube(r0:r1, c0:c1, :);
 end
 
-hWait = uiprogressdlg(fig, 'Title', 'Computing mapping', ...
-    'Message', sprintf('Calculating %s...', mode), 'Indeterminate', 'on', ...
-    'Cancelable', 'off');
-drawnow;
+if ~quiet
+    hWait = uiprogressdlg(fig, 'Title', 'Computing mapping', ...
+        'Message', sprintf('Calculating %s...', mode), 'Indeterminate', 'on', ...
+        'Cancelable', 'off');
+    drawnow;
+end
 
 try
     [map, info] = odemis.computeMappingCube(subset, mode, options);
 catch ME
-    close(hWait);
+    if ~quiet && exist('hWait', 'var') && isvalid(hWait)
+        close(hWait);
+    end
     uialert(fig, ME.message, 'Mapping Failed');
     return;
 end
-close(hWait);
+
+if ~quiet && exist('hWait', 'var') && isvalid(hWait)
+    close(hWait);
+end
 
 targetAx = findobj(fig, 'Tag', targetTag);
 if isempty(targetAx)

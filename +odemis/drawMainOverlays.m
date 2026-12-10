@@ -4,36 +4,55 @@ if nargin < 2 || isempty(appData)
 end
 
 ax1 = appData.ax1;
-delete(findobj(ax1, 'Tag', 'selectedPixelMarker'));
-delete(findobj(ax1, 'Tag', 'roiBoxMarker'));
 
 img = findobj(ax1, 'Type', 'image');
 if isempty(img)
     return;
 end
 
+pixelRect = findobj(ax1, 'Tag', 'selectedPixelMarker');
+roiRect = findobj(ax1, 'Tag', 'roiBoxMarker');
+
 if ~odemis.mainAxesUsesSpectralGrid(appData)
+    if ~isempty(pixelRect), delete(pixelRect); end
+    if ~isempty(roiRect), delete(roiRect); end
     return;
 end
 
 i_total = appData.selectedPixelTotal(1);
 j_total = appData.selectedPixelTotal(2);
+pixelPos = [j_total - 0.5, i_total - 0.5, 1, 1];
 
-hold(ax1, 'on');
-rect = rectangle(ax1, 'Position', [j_total - 0.5, i_total - 0.5, 1, 1], ...
-    'EdgeColor', 'r', 'LineWidth', 1.5);
-rect.Tag = 'selectedPixelMarker';
-
-if isfield(appData, 'roiPoints') && size(appData.roiPoints, 1) == 2
-    p1 = appData.roiPoints(1, :);
-    p2 = appData.roiPoints(2, :);
-    r0 = min(p1(1), p2(1));
-    r1 = max(p1(1), p2(1));
-    c0 = min(p1(2), p2(2));
-    c1 = max(p1(2), p2(2));
-    roiRect = rectangle(ax1, 'Position', [c0 - 0.5, r0 - 0.5, c1 - c0 + 1, r1 - r0 + 1], ...
-        'EdgeColor', 'y', 'LineWidth', 1.5, 'LineStyle', '--');
-    roiRect.Tag = 'roiBoxMarker';
+if isempty(pixelRect)
+    hold(ax1, 'on');
+    pixelRect = rectangle(ax1, 'Position', pixelPos, ...
+        'EdgeColor', 'r', 'LineWidth', 1.5, 'Tag', 'selectedPixelMarker');
+    hold(ax1, 'off');
+else
+    pixelRect(1).Position = pixelPos;
 end
-hold(ax1, 'off');
+
+hasRoi = isfield(appData, 'roiPoints') && size(appData.roiPoints, 1) == 2;
+
+if ~hasRoi
+    if ~isempty(roiRect), delete(roiRect); end
+    return;
+end
+
+p1 = appData.roiPoints(1, :);
+p2 = appData.roiPoints(2, :);
+r0 = min(p1(1), p2(1));
+r1 = max(p1(1), p2(1));
+c0 = min(p1(2), p2(2));
+c1 = max(p1(2), p2(2));
+roiPos = [c0 - 0.5, r0 - 0.5, c1 - c0 + 1, r1 - r0 + 1];
+
+if isempty(roiRect)
+    hold(ax1, 'on');
+    roiRect = rectangle(ax1, 'Position', roiPos, ...
+        'EdgeColor', 'y', 'LineWidth', 1.5, 'LineStyle', '--', 'Tag', 'roiBoxMarker');
+    hold(ax1, 'off');
+else
+    roiRect(1).Position = roiPos;
+end
 end
