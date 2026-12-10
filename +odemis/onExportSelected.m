@@ -1,6 +1,8 @@
 function onExportSelected(fig, ax, which, key, titleText)
 switch key
-    case 'ometiff'
+    case 'odemistiff'
+        odemis.saveOdemisTiff(ax, fig);
+    case 'croppedtiff'
         odemis.saveROIAsTiff(ax, fig);
     case 'excel'
         odemis.saveSpectrumToExcel(ax, fig, titleText);

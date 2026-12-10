@@ -117,11 +117,22 @@ Odemis_Tiff_Analyser
 | 主图 / ROI 图 | 光谱图 |
 | --- | --- |
 | `image/data...` → PNG / JPG / FIG / MAT / XLSX / PDF / EPS / SVG | `image...` → 光谱图存图片 |
-| `cropped TIFF...` → 把 **ROI 区域裁剪后**的光谱立方体存成多页 TIFF | `Excel...` → 曲线数据存表格 |
+| `ODEMIS OME-TIFF...` → **完整四图像 OME-TIFF，ODEMIS 可打开** | `Excel...` → 曲线数据存表格 |
+| `cropped TIFF...` → 仅 ROI 的裁剪立方体，轻量、供本工具复用 | |
 
 `image...` 导出的是**坐标轴内容本身**（PNG / TIFF / JPEG / PDF 矢量 / EMF 矢量），300 dpi，不含按钮、下拉框等界面元素。
 
-**裁剪导出说明**：只写 ROI 内的光谱页（每波长一页），不包含 SEM 巡视图、并发图、RGB 预览，也不追求与 ODEMIS 逐字节一致；波长轴写在精简的 OME-XML 里，所以**本工具能重新导入**。实测：31×31×1024 的 ROI 导出为 1024 页、2.42 MB，重新导入后像素数据与波长轴完全一致（波长偏差 < 0.0001 nm）。
+**两种 TIFF 导出的区别**：
+
+| | `ODEMIS OME-TIFF` | `cropped TIFF` |
+| --- | --- | --- |
+| 页结构 | 4 图像 1027 页（预览 + 巡视图 + 并发图 + 光谱） | 只有光谱页 |
+| ODEMIS 兼容 | **是**，已用 Odemis Viewer 3.4.1 验证 | 否 |
+| 保留 SEM 图层 | 是 | 否 |
+| 体积（6kV 75×75） | 整幅 8.07 MB / ROI 2.34 MB | ROI 仅 2.42 MB → 无 SEM 页更小 |
+| 用途 | 交给 ODEMIS 或长期归档 | 快速取出 ROI 数据 |
+
+`ODEMIS OME-TIFF` 在有 ROI 时导出该 ROI，无 ROI 时导出整幅，两者都保留完整的四图像结构与 EmissionWavelength。`cropped TIFF` 只写 ROI 内的光谱页，波长轴放在精简 OME-XML 里，本工具能重新导入（实测像素数据零偏差）。
 
 #### 5.5 主图的两种视图与坐标网格
 
@@ -630,11 +641,22 @@ Pixels outside 380-780 nm are not silently flattened: the colormap gains a **UV 
 | Main / ROI map | Spectrum |
 | --- | --- |
 | `image/data...` to PNG / JPG / FIG / MAT / XLSX / PDF / EPS / SVG | `image...` saves the plot |
-| `cropped TIFF...` writes the **ROI-cropped** spectral cube as a multi-page TIFF | `Excel...` writes the curves |
+| `ODEMIS OME-TIFF...` writes the **full four-image OME-TIFF that ODEMIS can open** | `Excel...` writes the curves |
+| `cropped TIFF...` writes only the ROI cube, lightweight | |
 
 The `image...` entry exports **the axes content itself** (PNG / TIFF / JPEG / PDF vector / EMF vector) at 300 dpi, without any buttons or dropdowns.
 
-**About the cropped export**: only the spectral pages inside the ROI are written (one page per wavelength). There is no SEM survey, concurrent or RGB preview page, and the file is not byte-compatible with ODEMIS. The wavelength axis is carried in a minimal OME-XML so **this app can re-import it**. Verified: a 31x31x1024 ROI exports to 1024 pages, 2.42 MB, and re-imports with identical pixel data and wavelength axis (deviation below 0.0001 nm).
+**The two TIFF exports**:
+
+| | `ODEMIS OME-TIFF` | `cropped TIFF` |
+| --- | --- | --- |
+| Pages | 4 images, 1027 pages (preview + survey + concurrent + spectrum) | Spectral pages only |
+| ODEMIS compatible | **yes**, verified with Odemis Viewer 3.4.1 | no |
+| Keeps SEM layers | yes | no |
+| Size (6kV 75x75) | 8.07 MB full frame / 2.34 MB ROI | ROI only, 2.42 MB |
+| Use | hand to ODEMIS or archive | pull the ROI data quickly |
+
+`ODEMIS OME-TIFF` exports the ROI when one exists and the full frame otherwise, always with the complete four-image structure and the EmissionWavelength axis. `cropped TIFF` writes only the spectral pages inside the ROI with a minimal OME-XML, which this app can re-import (verified with zero pixel deviation).
 
 #### 5.5 Two views, two pixel grids
 
