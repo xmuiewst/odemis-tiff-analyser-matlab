@@ -34,10 +34,14 @@ cla(ax1);
 
 [displayMap, leftLabel] = odemis.renderLeftMap(data, displayMode, wavelengthRange);
 
+isRgbMap = false;
+
 if ~isempty(displayMap)
-    [shown, isRgb] = odemis.prepareDisplayMap(displayMap, displayMode);
-    img1 = imagesc(ax1, shown);
-    if ~isRgb
+    [shown, isRgbMap] = odemis.prepareDisplayMap(displayMap, displayMode);
+    if isRgbMap
+        img1 = image(ax1, shown);
+    else
+        img1 = imagesc(ax1, shown);
         colormap(ax1, parula(256));
     end
     title(ax1, leftLabel);
@@ -49,7 +53,11 @@ end
 if ~isempty(img1)
     img1.Tag = 'totalImage';
     img1.ButtonDownFcn = @(src, event) odemis.selectPixel(src, event, 'total');
-    colorbar(ax1);
+    if ~isRgbMap
+        colorbar(ax1);
+    else
+        colorbar(ax1, 'off');
+    end
     axis(ax1, 'image');
 end
 
