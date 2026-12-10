@@ -10,17 +10,46 @@ xEdit = findobj(panel, 'Tag', 'trendXField');
 excitation = xEdit.Value;
 
 stats = odemis.computeRoiStats(mainAppData);
-if ~stats.gaussianFit.valid
-    uialert(panel, 'Spectrum fit failed for this ROI.', 'Fit Failed');
+
+peakNm = NaN;
+fwhmNm = NaN;
+source = '';
+
+if stats.gaussianFit.valid
+    peakNm = stats.gaussianFit.center;
+    fwhmNm = stats.gaussianFit.fwhm;
+    source = 'single Gaussian';
+elseif isfield(stats, 'multiPeakGaussian') && stats.multiPeakGaussian.valid
+    mp = stats.multiPeakGaussian;
+    amps = [mp.peaks.amplitude];
+    [~, dominant] = max(amps);
+    peakNm = mp.peaks(dominant).center;
+    fwhmNm = mp.peaks(dominant).fwhm;
+    source = sprintf('multi-peak dominant (%d components)', numel(mp.peaks));
+elseif isfinite(stats.peakWavelength)
+    peakNm = stats.peakWavelength;
+    fwhmNm = stats.fwhm;
+    source = 'raw peak + half-max width';
+end
+
+if ~isfinite(peakNm)
+    uialert(panel, 'Could not determine a peak position for this ROI.', 'Fit Failed');
     return;
 end
 
-peakNm = stats.gaussianFit.center;
 peakEv = 1239.841984 / peakNm;
-fwhmNm = stats.gaussianFit.fwhm;
+peakIntensity = stats.peakIntensity;
 
 panelAppData = guidata(panel);
-panelAppData.trendPoints(end + 1, :) = [excitation, peakNm, fwhmNm, peakEv];
+if ~isfield(panelAppData, 'trendPoints') || isempty(panelAppData.trendPoints)
+    panelAppData.trendPoints = zeros(0, 5);
+elseif size(panelAppData.trendPoints, 2) < 5
+    pad = zeros(size(panelAppData.trendPoints, 1), 5 - size(panelAppData.trendPoints, 2));
+    panelAppData.trendPoints = [panelAppData.trendPoints, pad];
+end
+
+panelAppData.trendPoints(end + 1, :) = [excitation, peakNm, fwhmNm, peakEv, peakIntensity];
+panelAppData.lastPeakSource = source;
 guidata(panel, panelAppData);
 
 mainAppData = guidata(mainFig);

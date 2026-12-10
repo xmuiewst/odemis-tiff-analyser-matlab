@@ -23,6 +23,11 @@ x = points(:, 1);
 peakNm = points(:, 2);
 fwhmNm = points(:, 3);
 peakEv = points(:, 4);
+if size(points, 2) >= 5
+    peakIntensity = points(:, 5);
+else
+    peakIntensity = peakNm;
+end
 
 hold(ax, 'on');
 plot(ax, x, peakEv, 'o', 'MarkerSize', 7, 'MarkerFaceColor', [0.2, 0.4, 0.8], ...
@@ -54,7 +59,7 @@ switch fitType
         end
 
     case 'arrhenius'
-        fit = odemis.fitArrhenius(x, peakNm);
+        fit = odemis.fitArrhenius(x, peakIntensity);
         if fit.valid
             hold(ax, 'on');
             xFit = linspace(min(x), max(x), 200)';
@@ -68,7 +73,7 @@ switch fitType
             lines{end + 1} = sprintf('  Ea = %.4f eV', fit.activationEnergy_eV);
             lines{end + 1} = sprintf('  R^2 = %.5f', fit.rsquare);
             xlabel(ax, 'Temperature (K)');
-            ylabel(ax, 'Integrated intensity (counts)');
+            ylabel(ax, 'Peak intensity (counts)');
         else
             lines{end + 1} = 'Arrhenius fit failed (need >= 4 points with T > 0).';
         end
@@ -90,10 +95,11 @@ end
 
 lines{end + 1} = '';
 lines{end + 1} = 'Measurements:';
-lines{end + 1} = '  excitation | peak nm | FWHM nm | peak eV';
+lines{end + 1} = '  excitation | peak nm | FWHM nm | peak eV | intensity';
 for k = 1:size(points, 1)
-    lines{end + 1} = sprintf('  %8.4g | %8.2f | %8.2f | %8.5f', ...
-        points(k, 1), points(k, 2), points(k, 3), points(k, 4));
+    lines{end + 1} = sprintf('  %8.4g | %8.2f | %8.2f | %8.5f | %.0f', ...
+        points(k, 1), points(k, 2), points(k, 3), points(k, 4), ...
+        peakIntensity(k));
 end
 
 if ~isempty(infoArea)

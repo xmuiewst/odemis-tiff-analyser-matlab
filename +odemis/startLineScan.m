@@ -5,19 +5,35 @@ if isempty(appData.simulationData) || ~isfield(appData.simulationData, 'spectral
     return;
 end
 
-uialert(fig, ['Click two points on the MAPPING image to define the line scan. ' ...
-    'The first click sets the start, the second the end.'], 'Line Scan', 'Icon', 'info');
+hasRoi = isfield(appData, 'roiPoints') && size(appData.roiPoints, 1) == 2;
+if hasRoi
+    uialert(fig, ['Click two points on EITHER the main map or the ROI map. ' ...
+        'Clicks on the ROI map are mapped back to full-image coordinates.'], ...
+        'Line Scan', 'Icon', 'info');
+else
+    uialert(fig, 'Click two points on the main map to define the line scan.', ...
+        'Line Scan', 'Icon', 'info');
+end
 
 appData.lineScanPoints = [];
+appData.lineScanDisplayPoints = [];
 appData.selectingLineScan = true;
 appData.selectingROI = false;
 guidata(fig, appData);
 
 ax1 = appData.ax1;
-img = findobj(ax1, 'Type', 'image');
-if isempty(img)
+img1 = findobj(ax1, 'Type', 'image');
+if isempty(img1)
     uialert(fig, 'Import a TIFF file first', 'No Data');
     return;
 end
-set(img, 'ButtonDownFcn', @(src, event) odemis.lineScanClick(src, event, fig));
+set(img1, 'ButtonDownFcn', @(src, event) odemis.lineScanClick(src, event, fig));
+
+if hasRoi
+    ax3 = appData.ax3;
+    img3 = findobj(ax3, 'Type', 'image');
+    if ~isempty(img3)
+        set(img3, 'ButtonDownFcn', @(src, event) odemis.lineScanClick(src, event, fig));
+    end
+end
 end

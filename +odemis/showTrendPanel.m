@@ -2,7 +2,7 @@ function showTrendPanel(fig)
 appData = guidata(fig);
 
 if ~isfield(appData, 'trendPoints') || isempty(appData.trendPoints)
-    appData.trendPoints = zeros(0, 4);
+    appData.trendPoints = zeros(0, 5);
 end
 guidata(fig, appData);
 
