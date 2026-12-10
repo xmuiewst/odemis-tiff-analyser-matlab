@@ -1,6 +1,8 @@
 # 使用指南
 
-配套英文 README 的实操说明。基于 MATLAB R2025b 实测。
+ODEMIS CL 光谱 TIFF 分析工具。基于 MATLAB R2025b 实测编写。
+
+---
 
 ## 1. 启动
 
@@ -9,239 +11,242 @@ addpath('D:\文件\厦门大学\SSLAB课题组\仿真\3DCL\Simulation_GPU\odemis
 Odemis_Tiff_Analyser
 ```
 
-每次新开 MATLAB 都要执行 `addpath`，或者用 `pathtool` 把目录永久加入搜索路径。
+新开 MATLAB 都要先 `addpath`，或用 `pathtool` 永久加入路径。
+
+---
 
 ## 2. 界面速览
 
 ```
-┌─────────────────────┬─────────────────────┬──────────────────┐
-│ 左上：强度图         │ 右上：该像素光谱      │ Visualization    │
-│ [ImportTIFF][SaveData]│ [SaveExcel]        │ Options 面板 ↓    │
-├─────────────────────┼─────────────────────┤  Display Mode    │
-│ 左下：ROI 映射       │ 右下：ROI 平均光谱    │  Mapping         │
-│ [Original][FWHM]...  │ [SaveExcel]        │  Smoothing       │
-│ [SaveTIFData]       │                     │  Min/Max WL 滑块  │
-└─────────────────────┴─────────────────────┴──────────────────┘
-底部状态栏：显示当前数据状态、AR 提示、去噪提示
+┌──────────────────────┬──────────────────────┬──────────────────┐
+│ 左上  主图            │ 右上  像素光谱        │ Visualization    │
+│       ↑点这里选像素    │ ↑点这里自动拟合       │ Options          │
+│  Intensity PeakWL …  │                      │                  │
+│  Ratio Integ R2 FWHM │  Export ▼            │  Display Mode ▼  │
+│  Color▼ Import Export│                      │  Smoothing ▼     │
+├──────────────────────┼──────────────────────┼──────────────────┤
+│ 左下  ROI 图          │ 右下  ROI 光谱        │  Denoise ▼       │
+│       ↑点这里选ROI像素 │ ↑点这里自动拟合       │                  │
+│  Intensity PeakWL …  │                      │  Min WL ════     │
+│  Ratio Integ R2 FWHM │  Export ▼            │  Max WL ════     │
+│  Color▼ Export       │                      │  [Select ROI]    │
+└──────────────────────┴──────────────────────┴──────────────────┘
+                         状态栏（最底部）
 ```
 
-## 3. 标准流程（六步）
+四张图 + 右侧控制面板 + 底部状态栏。
 
-### 第 1 步：导入
-点**左上图**下方的 `ImportTIFF`，选 `.ome.tiff` 文件。
+---
 
-导入成功后：
-- 左上图显示波段积分强度图
-- 两个波长滑块自动设为该文件的实际波长范围（不是固定 400–800）
-- 弹窗提示页数、波长数、范围
-- 底部状态栏更新
-
-### 第 2 步：选显示图层（可选）
-右侧 `Display Mode` 下拉：
-
-| 选项 | 显示内容 |
-| --- | --- |
-| CL Band Intensity | CL 光谱在所选波段的积分强度（默认），随滑块变化 |
-| SEM Survey (as acquired) | 原机采集的 SEM 巡视图 |
-| SEM Concurrent | 并发采集的 SEM 图 |
-| Composited Preview | 8-bit RGB 预览图 |
-
-导入文件若没有对应图层，该项会显示 `(not available)`，不报错。
-
-### 第 3 步：设波段
-拖 `Min WL` / `Max WL` 滑块选积分波段。
-
-**注意**：改滑块只有 `intensity` 和 `band_ratio` 两种映射会自动重算；其它映射需要重新选一次下拉项。
-
-### 第 4 步：框 ROI
-点右侧 `Select ROI`，然后**在左上图上点两个对角点**。
-
-- 第一次点击放一个点，第二次点击后自动成框
-- 框好之后左下 `ROI Mapping` 立刻显示该区域
-- 想重框就再点一次 `Select ROI`
-
-**常见错误**：在左下 ROI 图上点——那里点不动，ROI 只在左上图定义。
-
-### 第 5 步：选映射类型
-映射按钮就在**两张图各自的下方**，主图和 ROI 图可以各选各的、互不影响。
-
-每张图下方三行：
+## 3. 五分钟上手
 
 ```
-[Intensity][Peak WL][Peak Int][Centroid]
-[Ratio][Integ][R2][FWHM ▼]
-[Color ▼][ImportTIFF/—][Export ▼]
+① 点主图下方  [ImportTIFF]          选文件
+② 拖右侧 Min WL / Max WL            定积分波段
+③ 点主图下方  [Intensity] 等按钮     换映射
+④ 点右侧      [Select ROI]          再在主图上点两个对角点
+⑤ 点ROI图下方 [FWHM ▼] 选算法        看ROI的半高宽分布
+⑥ 点右下光谱图                       自动多峰拟合+标注
 ```
 
-- **FWHM ▼** 合并了三种算法：half-max / Gaussian / Lorentzian
-- **Color ▼** 独立选颜色轴：Visible(380-780) / Parula / Turbo / Jet / HSV / Gray / Hot / Bone
-- **Export ▼** 合并了保存入口（图片/数据 或 OME-TIFF）
+---
 
-点 `Peak WL` 让主图显示峰值波长，同时在 ROI 图点 `FWHM` 选高斯——两张图会同时显示不同映射。
+## 4. 控件详解
 
-按钮对应的 7 种映射 + FWHM 三选：
+### 4.1 主图 / ROI 图下方（两处结构相同，各自独立）
 
-| 按钮 | 物理量 | 说明 |
+```
+第1行  [Intensity] [Peak WL] [Peak Int] [Centroid]
+第2行  [Ratio]     [Integ]   [R2]       [FWHM ▼]
+第3行  [Color ▼]   [ImportTIFF / —]     [Export ▼]
+```
+
+**7 个映射按钮 + FWHM 下拉：**
+
+| 按钮 | 算什么 | 什么时候用 |
 | --- | --- | --- |
-| Intensity | 波段积分强度 | 跟随波长滑块 |
-| Peak WL | 峰值波长 | 配 Visible 色图即真彩 |
-| Peak Int | 峰值强度 | 全谱最大计数 |
-| Centroid | 光谱质心 | 加权平均波长 |
-| Ratio | 两段波段比 | 默认按滑块区间对半分 |
-| Integ | 全谱积分 | 与 Intensity 不同，固定全波段 |
-| R2 | 高斯拟合优度 | 0–1，判断拟合可信度 |
-| FWHM ▼ | 半高宽 | 三选：half-max / Gaussian / Lorentzian |
+| Intensity | 滑块波段内的光谱积分 | 常规 CL 强度分布 |
+| Peak WL | 每个像素峰值所在波长 | 看发光峰位漂移 |
+| Peak Int | 每个像素最大计数 | 看发光强度（不受波段影响） |
+| Centroid | 光谱加权平均波长 | 峰形宽时比 Peak WL 稳 |
+| Ratio | 两个波段的强度比 | 看成分/应变梯度 |
+| Integ | 全波段积分 | 与 Intensity 不同，固定全谱 |
+| R2 | 单峰高斯拟合优度 | **判断其它映射可不可信** |
+| FWHM ▼ | 半高宽，三选算法 | 见下表 |
 
-颜色轴独立选择，不再和映射绑定：
+**FWHM 三种算法：**
 
-| 颜色 | 用途 |
-| --- | --- |
-| Visible (380-780) | 仅 Peak WL 生效，物理真彩，越界值用 UV/IR 端色带标注 |
-| Parula / Turbo / Jet / HSV / Gray / Hot / Bone | 任意映射通用 |
+| 算法 | 速度 | 适用 |
+| --- | --- | --- |
+| FWHM half-max | 瞬时 | 首选，直接量半高宽 |
+| FWHM Gaussian | 约 0.4 ms/像素 | 需要严格宽度时 |
+| FWHM Lorentzian | 约 0.4 ms/像素 | 谱线洛伦兹线型时 |
 
-**性能提示**：FWHM Gaussian 每像素约 0.35 ms，75×75 全图要 1–2 秒；FWHM half-max 是瞬间完成。先看 half-max 再决定要不要精拟合。
-
-### 第 6 步：定量分析
-点右侧 `ROI Avg Spectrum`，弹出平均光谱窗口：
-
-- 均值曲线 + ±1σ 阴影带 + 中位数
-- 多峰拟合曲线与各分量
-- 下方文字给出：峰位、质心、半高宽、单峰/多峰拟合结果、各峰中心与面积
-
-## 4. 每个功能怎么用
-
-### 点测单个像素光谱
-**在左上图点任意一点**（不按任何按钮），右上图即显示该点的完整光谱。
-
-### 线扫
-点 `Line Scan`，在左上图点两个点定一条线。弹出窗口给三项：
-- 沿线积分强度曲线
-- 沿线峰值波长与质心漂移
-- 光谱瀑布图（横轴距离、纵轴波长）
-
-距离单位按采集像素尺寸换算成 nm；AR 数据则标为角度单位。
-
-### 去噪
-右侧 `Denoise` 下拉：
+**Color ▼ 颜色轴（与映射类型解耦）：**
 
 | 选项 | 说明 |
 | --- | --- |
-| Off | 关闭，用原始数据 |
-| Savitzky-Golay 11p / 21p | 光谱方向多项式平滑 |
-| PCA 4 / 8 / 16 comp | 对整个数据立方做主成分重建 |
+| Visible (380-780) | 仅 Peak WL 有意义，物理真彩；超范围用 UV/IR 端色带标注 |
+| Parula / Turbo / Jet / HSV / Gray / Hot / Bone | 任意映射通用 |
 
-去噪作用于**工作副本**，原始数据不动，随时可切回 Off。
+**Export ▼ 导出：**
 
-**注意**：PCA 会压低弱峰，做定量比较前先记下当前档位（状态栏会显示）。
-
-### 平滑（Smoothing）
-与 Denoise 不同：`Smoothing` 只影响**逐像素拟合**（FWHM 类映射）前的预处理，不改显示数据。
-
-### 导出
-| 按钮 | 产物 |
+| 选项 | 产物 |
 | --- | --- |
-| `SaveData`（各图下方） | 单张图：PNG/JPG/FIG/MAT/XLSX/PDF/EPS/SVG |
-| `SaveExcel`（光谱图下方） | 光谱曲线转 Excel |
-| `SaveTIFData`（左下图下方） | ROI 导出为 ODEMIS 可读的 OME-TIFF |
-| `Export Report` | 多工作表 Excel：概览/平均谱/指标/峰表/线扫/映射 |
-| `Export Cube (.mat/.h5)` | 整个数据立方，供 Python(h5py)/MATLAB 后续处理 |
-| `Publication Figure` | 出版级图，600 dpi，带真实比例尺 |
+| Export: image/data... | PNG / JPG / FIG / MAT / XLSX / PDF / EPS / SVG 任选 |
+| Export: OME-TIFF | ROI 存成 ODEMIS 可直接打开的多页 TIFF |
 
-### 趋势拟合（Trend / Fit Panel）
-用于激励依赖或温度依赖分析：
+### 4.2 光谱图下方
 
-1. 在主窗口框好 ROI
-2. 打开 `Trend / Fit Panel`
-3. 在 `Excitation` 填入激励值（加速电压 V 或温度 K）
-4. 点 `Add current ROI` 累加一个数据点
-5. 换 ROI 或换文件重复，攒够点
-6. 选拟合类型点 `Fit`
+```
+[Export ▼]    image（PNG/TIFF/PDF/EPS/SVG）  或  Excel（曲线数据）
+```
 
-| 拟合 | 适用场景 | 公式 |
-| --- | --- | --- |
-| Varshni | 峰值能量 vs **温度** | E(T) = E0 − αT²/(T+β) |
-| Arrhenius | 发光强度 vs **温度** | I(T) = I0/(1+C·e^(−Ea/kT)) |
-| Linear / Quadratic / Power | 峰值能量 vs **加速电压** | 多项式或幂律 |
+### 4.3 右侧控制面板
 
-**重要**：Varshni 和 Arrhenius 是温度定律。填加速电压时用这两个，数学上能出数但没有物理含义——填电压请用 Linear/Power。
+| 控件 | 作用 |
+| --- | --- |
+| Display Mode ▼ | 主图显示哪个图层：CL 波段积分 / SEM 巡视图 / 并发图 / RGB 预览 |
+| Smoothing ▼ | 逐像素拟合前的平滑（None / 5 / 9 / 15 / 25 点） |
+| Denoise ▼ | 对工作数据去噪（SG 11/21 点、PCA 4/8/16 主成分） |
+| Min / Max WL | 积分波段滑块，导入后自动设为文件波长范围 |
+| Select ROI | 进入框选模式，然后在主图上点两个对角点 |
+| Analysis ▼ + Open | 线扫 / ROI 平均谱 / 趋势拟合面板 |
+| Export ▼ + Export | 分析报告 xlsx / 光谱立方体 mat-h5 / 出版级图 |
 
-## 5. 点击光谱自动拟合
+---
 
-**在任一光谱图上点一下**，自动完成多峰拟合并标注（复刻 ODEMIS 效果）：
+## 5. 常用操作
 
-- 原光谱保持蓝色实线不变
-- 拟合曲线用深灰虚线叠加
-- 各分量用彩色点线分别画出
+### 看某个像素的光谱
+**直接在左上主图上点一下**，右上即显示该像素完整光谱。
+
+### 点击光谱自动拟合（复刻 ODEMIS）
+**在右上或右下光谱图上点一下**，自动完成多峰拟合并标注：
+
+- 原光谱：蓝色实线，保持不动
+- 拟合曲线：深灰虚线叠加
+- 各分量：彩色点线分开画
 - 每个峰标注 **中心波长 / FWHM / 峰强度**
 - 中心位置画垂直虚线
 - 标题显示分量数与 R²
 
-峰数由 BIC 准则自动选择，单峰不会被拆成多个。实测：单峰合成谱正确识别为 1 峰；三峰合成谱精确恢复 450/25、520/40、610/70（R²=1.00000）。
+峰数由 BIC 准则自动决定，单峰不会被拆成多个。
 
-## 6. 关于拟合失败
+### 框 ROI
+1. 点右侧 `Select ROI`
+2. **在左上主图上**点第一个角
+3. 点对角
 
-FWHM 类映射对每个像素单独做**单峰**拟合。若该像素光谱实际是多峰（近带边 + 缺陷带），单峰拟合会失败。
+框好后左下 ROI 图立刻显示该区域，之后 ROI 图下方所有按钮只作用于该区域。
 
-软件主动剔除这类失败结果：
+### 主图和 ROI 同时看不同映射
+两处按钮完全独立。例如：
 
-- 拟合宽度超过光谱窗口一半 → 无效
-- 拟合 R² 低于 0.4 → 无效
+```
+主图点 [Peak WL]  → 看整体峰位分布
+ROI 图点 [FWHM ▼] → 看局部宽度分布
+```
 
-无效像素显示为 0（映射图上最暗色）。6kV 文件实测：
+两者同时显示，互不覆盖。
 
-| 映射 | 修复前最大 FWHM | 修复后 |
-| --- | --- | --- |
-| FWHM Gaussian | 300.6 nm | 60.9 nm |
-| FWHM Lorentzian | 418.1 nm | 57.6 nm |
+### 线扫
+右侧 Analysis 选 `Line scan` → 点 `Open` → **在主图上点两个点**。
 
-要分析这类多峰光谱，用**点击光谱自动拟合**拿多峰分解结果。
+弹出窗口给：沿线积分强度、峰值/质心漂移、光谱瀑布图。
 
-## 6. 角分辨（AR）数据
+### 去噪
+右侧 `Denoise` 下拉。作用于**工作副本**，原始数据不动，随时切回 Off。
 
-导入 `Angle-resolved` 页的文件时：
+注意：PCA 会压低弱峰，做定量比较前确认档位（状态栏会显示）。
 
-- 自动识别为 AR 模式，状态栏标 `angle-resolved dataset`
-- 这类文件的 OME 元数据里**没有波长标定**，所以波长轴用**通道序号**（1…N）
-- 峰值图自动改名为 **Peak Channel**，不用可见光色图
+### 趋势 / 温度依赖拟合
+右侧 Analysis 选 `Trend / fit panel` → `Open`。
+
+1. 主窗口框好 ROI
+2. 面板里填激励值（电压 V 或温度 K）
+3. 点 `Add current ROI` 累加一个点
+4. 换 ROI 或换文件重复，攒够 4 点以上
+5. 选拟合类型 → `Fit`
+
+| 拟合 | 只对什么有意义 |
+| --- | --- |
+| Varshni | 峰值能量 vs **温度** |
+| Arrhenius | 发光强度 vs **温度** |
+| Linear / Quadratic / Power | 峰值能量 vs **加速电压** |
+
+填电压却用 Varshni/Arrhenius，数学上能算出来但**没有物理含义**。
+
+---
+
+## 6. 结果可信度自检
+
+除了数值，务必用这两招核查：
+
+**① 看 R2 映射**：切到 `R2`，值低于 0.4 的区域说明单峰模型不适用，那里的 FWHM 不可信。
+
+**② 对照 SEM 图**：右侧 Display Mode 切到 `SEM Survey`，确认 CL 亮区与样品结构对得上。
+
+软件对拟合做了物理过滤：
+
+- 宽度超过光谱窗口一半 → 判为无效（显示 0）
+- R² 低于 0.4 → 判为无效
+
+所以 FWHM 图上出现 0 值不一定是没信号，也可能是拟合失败。
+
+---
+
+## 7. 特殊数据
+
+### 角分辨（AR）
+导入页名为 `Angle-resolved` 的文件时：
+
+- 自动识别，状态栏标 `angle-resolved dataset`
+- 这类文件 OME 元数据里**没有波长标定**，波长轴用**通道序号**（1…N）
+- 峰值图自动改名 **Peak Channel**，不用可见光色图
 - 状态栏标 `spectral axis uncalibrated (channel index)`
 - 线扫距离用角度单位，出版图不画 µm 比例尺
 
-**要得到真实能量/波长，必须外部标定**（例如用已知谱线的汞灯或氘灯）。软件不会替你编一个波长轴。
+要真实能量/波长必须**外部标定**（如汞灯、氘灯已知谱线）。软件不会替你编波长轴。
 
-## 7. 大文件
+### 大文件
+立方体超过预算（空闲物理内存 25%，上限 1.5 GB）时自动降采样：先按波长隔帧，再按空间抽取。会弹警告并记录 `subsampled` / `wavelengthStride` / `spatialScale`。
 
-数据立方超过预算（空闲物理内存 25%，上限 1.5 GB）时自动降采样：
-
-- 先按波长轴隔帧采样（每 N 帧取 1 帧）
-- 仍超预算则再在空间轴整数抽取
-
-会弹警告，并把 `subsampled` / `wavelengthStride` / `spatialScale` / `frameIndices` 记进数据。
-
-实测参考：
+实测：
 
 | 文件 | 页数 | 立方体 | 结果 |
 | --- | --- | --- | --- |
 | 4.2kV | 1027 | 100×100×1024 | 完整读取，2.5 秒 |
+| 6kV 75×75 | 1027 | 75×75×1024 | 完整读取，2 秒 |
 | CL 10kV hole255nm | 2565 | 4×4×2560 | 完整读取，7 秒 |
 | AR AlGaN side view | 1753 | 1080×1100×725 | 完整读取，73 秒 |
 | AR AlGaN MQW | 2159 | 1080×1100×2156 | 降采样到 539 帧 |
 
-跑大文件前建议关掉其它占内存的程序。
+跑大文件前关掉其它占内存程序。
+
+---
 
 ## 8. 常见坑
 
-1. **ROI 和线扫都在左上图点**，不是左下 ROI 图。
-2. **改波段滑块后，非 intensity 映射要重选**。
-3. **`Select ROI` 之后 Mapping 才作用于 ROI 区域**；没框 ROI 时 Mapping 作用于全图。
-4. **PCA 去噪会改变定量值**，比较前确认档位。
-5. **AR 数据的通道号不是波长**，别直接当 nm 用。
-6. **导入纯 SEM 成像文件会报错**，这是设计行为——那类文件没有光谱维。
+1. **ROI 和线扫都在左上主图上点**，不是左下 ROI 图。
+2. **点 ROI 按钮前必须先框 ROI**，否则提示 No ROI Selected。
+3. **改波长滑块后**，只有 Intensity 和 Ratio 自动重算；其它映射要重新点一次按钮。
+4. **PCA 去噪改变定量值**，比较前确认档位。
+5. **AR 的通道号不是波长**，别当 nm 用。
+6. **FWHM 图上的 0** 可能是拟合失败，不是没信号。
 7. **大文件读得慢是正常的**，2159 页 AR 要 2–3 分钟。
 
-## 9. 出错时怎么办
+---
 
-- 导入报 `noSpectralData`：这个文件没有光谱页，是纯成像数据。
-- 导入报 `notSpectralStack`：页名里既没有 Spectrum 也没有 Angle-resolved，无法判断是光谱数据。
-- 导入报 `noWavelengthAxis`：有光谱页但波长元数据数量对不上，软件拒绝编造。
-- 映射报 `Mapping Failed`：通常是 ROI 框到了图像外，重框一次。
-- 想退出所有窗口：`close all force`
+## 9. 出错信息对照
+
+| 报错 | 含义 | 怎么办 |
+| --- | --- | --- |
+| `odemis:noSpectralData` | 文件没有光谱页，是纯成像数据 | 换文件 |
+| `odemis:notSpectralStack` | 页名既无 Spectrum 也无 Angle-resolved | 换文件 |
+| `odemis:noWavelengthAxis` | 有光谱页但波长元数据对不上 | 软件拒绝编造，需检查文件 |
+| Mapping Failed | 通常是 ROI 框到图像外 | 重框一次 |
+| Could not fit this spectrum | 光谱点太少或无清晰峰 | 换像素或换文件 |
+| 内存不足 | 文件超出可用内存 | 关掉其它程序，或接受自动降采样 |
+
+退出所有窗口：`close all force`
