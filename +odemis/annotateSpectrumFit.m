@@ -1,7 +1,12 @@
-function annotateSpectrumFit(ax, wavelengths, intensities, maxPeaks)
+function ok = annotateSpectrumFit(ax, wavelengths, intensities, maxPeaks, quiet)
 if nargin < 4 || isempty(maxPeaks)
     maxPeaks = 4;
 end
+if nargin < 5 || isempty(quiet)
+    quiet = false;
+end
+
+ok = false;
 
 wavelengths = double(wavelengths(:));
 intensities = double(intensities(:));
@@ -12,8 +17,10 @@ end
 
 fit = odemis.fitMultiPeakSpectrum(wavelengths, intensities, 'gaussian', maxPeaks);
 if ~fit.valid
-    uialert(ancestor(ax, 'figure'), ...
-        'Could not fit this spectrum (too few points or no clear peaks).', 'Fit Failed');
+    if ~quiet
+        uialert(ancestor(ax, 'figure'), ...
+            'Could not fit this spectrum (too few points or no clear peaks).', 'Fit Failed');
+    end
     return;
 end
 
@@ -79,4 +86,6 @@ legend(ax, 'Location', 'northeast', 'FontSize', 7);
 
 ax.UserData = struct('wavelengths', wavelengths, 'intensities', intensities, ...
     'fit', fit, 'fitted', true);
+
+ok = true;
 end

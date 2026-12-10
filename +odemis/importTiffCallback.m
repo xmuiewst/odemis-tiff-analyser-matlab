@@ -40,6 +40,7 @@ try
     appData.roiMappingMode = 'intensity';
     appData.totalView = 'mapping';
     appData.currentTotalMapType = 'intensity';
+    appData.fitMode = struct('total', false, 'roi', false);
     appData.selectedPixelTotal = [1, 1];
     appData.skippedPages = data.skippedPages;
 

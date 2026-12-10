@@ -77,6 +77,7 @@ appData.originalROIMap = [];
 appData.totalMappingMode = 'intensity';
 appData.roiMappingMode = 'intensity';
 appData.totalView = 'mapping';
+appData.fitMode = struct('total', false, 'roi', false);
 appData.totalColormap = 'parula';
 appData.roiColormap = 'parula';
 appData.statusText = 'Ready. Import an ODEMIS TIFF to begin.';

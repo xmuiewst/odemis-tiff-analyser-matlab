@@ -27,6 +27,7 @@ if isfield(activeSim, 'totalSpectra') && ~isempty(activeSim.totalSpectra)
         xlabel(appData.ax4, 'Wavelength (nm)');
         ylabel(appData.ax4, 'Intensity');
         grid(appData.ax4, 'on');
+        odemis.fitSpectrumIfEnabled(fig, appData.ax4, 'roi');
     end
 end
 end

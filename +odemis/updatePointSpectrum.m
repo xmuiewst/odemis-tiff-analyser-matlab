@@ -46,4 +46,8 @@ legend(ax2, 'show', 'Location', 'best');
 if isfield(data, 'wavelengths') && ~isempty(data.wavelengths)
     xlim(ax2, [min(data.wavelengths), max(data.wavelengths)]);
 end
+
+if plotted
+    odemis.fitSpectrumIfEnabled(fig, ax2, 'total');
+end
 end
