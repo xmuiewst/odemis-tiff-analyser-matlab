@@ -1,0 +1,23 @@
+# MATLAB autosave / crash artifacts
+*.asv
+*.m~
+*.autosave
+matlab_crash_dump.*
+java.log.*
+
+# MATLAB build artifacts
+slprj/
+codegen/
+*.mlx.bak
+
+# Generated data and exports
+exports/
+*.fig
+*.mat
+
+# OS / editor
+Thumbs.db
+desktop.ini
+.DS_Store
+.vscode/
+.idea/

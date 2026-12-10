@@ -1,0 +1,13 @@
+function nodeStruct = makeStructFromNode(node)
+nodeStruct = struct( ...
+    'Name', char(node.getNodeName), ...
+    'Attributes', odemis.parseAttributes(node), ...
+    'Data', '', ...
+    'Children', odemis.parseChildNodes(node));
+
+if any(strcmp(methods(node), 'getData'))
+    nodeStruct.Data = char(node.getData());
+else
+    nodeStruct.Data = '';
+end
+end
