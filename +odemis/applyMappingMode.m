@@ -61,7 +61,14 @@ visibleClim = [380, 780];
 info.visibleClim = visibleClim;
 info.outOfRange = [];
 
-isWavelengthVisibleMode = strcmp(mode, 'peak_wl') || strcmp(mode, 'peak_wl_nm');
+axInfo = odemis.axisInfo(subset);
+if ~axInfo.isWavelength && (strcmp(mode, 'peak_wl') || strcmp(mode, 'peak_wl_nm'))
+    mode = 'peak_wl_turbo';
+    info.label = 'Peak Channel';
+    info.units = 'channel';
+end
+
+isWavelengthVisibleMode = (strcmp(mode, 'peak_wl') || strcmp(mode, 'peak_wl_nm')) && axInfo.isWavelength;
 
 if isWavelengthVisibleMode
     [cdata, cmap, outOfRange] = odemis.buildVisibleWavelengthImage(map, visibleClim);
@@ -86,9 +93,23 @@ else
     end
 end
 
+if ~axInfo.isWavelength
+    info.units = 'channel';
+    if contains(info.label, 'Wavelength')
+        info.label = strrep(info.label, 'Wavelength', 'Channel');
+    end
+end
+
 title(cli, odemis.mappingTitle(info));
 
-appData.statusText = odemis.mappingStatusText(info);
+statusText = odemis.mappingStatusText(info);
+if strcmp(axInfo.mode, 'angle-resolved')
+    statusText = sprintf('%s | angle-resolved dataset', statusText);
+    if ~axInfo.isWavelength
+        statusText = sprintf('%s | spectral axis uncalibrated (channel index)', statusText);
+    end
+end
+appData.statusText = statusText;
 label = findobj(fig, 'Tag', 'statusLabel');
 if ~isempty(label)
     label.Text = appData.statusText;

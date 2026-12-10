@@ -153,6 +153,42 @@ result  = odemis.buildRoiResult(appData, 30, 44, 25, 42, [400 600]);
 summary = odemis.writeOdemisTiff("roi.ome.tiff", result);
 ```
 
+## Acquisition modes
+
+Two ODEMIS acquisition layouts are supported.
+
+**Spectral stack** (standard CL mapping): one ``Image`` element with ``SizeC`` spectral channels, one ``EmissionWavelength`` per channel, pages named ``Spectrum with Spectrometer`` or ``Spectrum with Integrated Spectrometer``. The wavelength axis is read directly from the metadata.
+
+**Angle-resolved** (AR-CL): pages named ``Angle-resolved``, each frame a 2D angular image. Verified behaviour on real AR data:
+
+- AR frames are recognised as the spectral dimension, so the spatial axes are treated as the angular axes.
+- AR files in this dataset carry **no wavelength calibration**: ``Instrument/Spectrograph/@wavelength`` is ``0.0`` and there are no ``EmissionWavelength`` channels. The app therefore uses the **spectral channel index** (1..N) as the axis and says so explicitly, rather than inventing a 400-800 nm range.
+- Peak maps are relabelled **Peak Channel** and coloured with a non-wavelength colormap, because a visible-light colormap would falsely imply calibrated wavelengths.
+- The status bar appends ``angle-resolved dataset`` and ``spectral axis uncalibrated (channel index)``.
+- Line-scan distance is labelled in angle units, and publication figures omit the micrometre scale bar (the stored pixel size is an angle scale, not a physical length).
+- Energy and wavelength values must be calibrated externally before any quantitative use.
+
+Imaging-only CL files (pages such as ``CL intensity`` with no spectral dimension) are still rejected with a clear error instead of being forced into a spectral model.
+
+## Large datasets
+
+Cube size is checked before allocation. When a cube would exceed the working budget (35% of free memory, capped at 2.5 GB), the reader automatically subsamples:
+
+- the spectral axis by taking every N-th frame, then
+- the spatial axes by integer decimation if still too large.
+
+The reduction is reported as a warning, and ``data.subsampled``, ``data.wavelengthStride``, ``data.spatialScale`` and ``data.frameIndices`` record exactly what was kept, so quantitative results can be interpreted against the reduced grid.
+
+Measured on this dataset:
+
+| File | Pages | Cube | Result |
+| --- | --- | --- | --- |
+| CL 10kV hole255nm | 2565 | 4x4x2560 | full read, 7 s |
+| 4.2kV | 1027 | 100x100x1024 | full read, 2.5 s |
+| spec-30kV | 2052 | 66x13x2048 | full read, 6 s |
+| AR AlGaN side view | 1753 | 1080x1100x725 | full read, 73 s |
+| AR AlGaN MQW 6kV | 2159 | 1080x1100x2156 | 4.77 GB, auto-subsampled to 1078 frames, 158 s |
+| AR AlGaN N layer | 2017 | 1080x1100x2014 | 4.46 GB, auto-subsampled to 1007 frames, 140 s |
 ## OME-TIFF layout
 
 | Index | Page name | Content |

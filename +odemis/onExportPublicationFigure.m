@@ -39,8 +39,16 @@ else
 end
 
 pixelSize = NaN;
-data = appData.simulationData;
-if isfield(data, 'meta') && isfield(data.meta, 'physicalSizeX') && ...
+data = odemis.activeData(appData);
+axInfo = odemis.axisInfo(data);
+
+if strcmp(axInfo.mode, 'angle-resolved')
+    pixelSize = NaN;
+    options.title = sprintf('%s (angle-resolved, no scale bar)', label);
+    if ~axInfo.isWavelength
+        options.unitLabel = 'channel';
+    end
+elseif isfield(data, 'meta') && isfield(data.meta, 'physicalSizeX') && ...
         numel(data.meta.physicalSizeX) >= 4 && isfinite(data.meta.physicalSizeX(4))
     pixelSize = data.meta.physicalSizeX(4);
 end

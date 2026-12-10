@@ -31,6 +31,8 @@ wavelengths = odemis.parseChannelWavelengths(omeXML);
 numWavelengths = pages.spectrumCount;
 
 axisIsReal = numel(wavelengths) == numWavelengths;
+axisKind = 'wavelength';
+axisLabel = 'Wavelength (nm)';
 
 if ~axisIsReal
     fallback = odemis.parseOmeXmlForWavelength(omeXML);
@@ -47,7 +49,16 @@ if ~axisIsReal && ~pages.confident
         'Refusing to synthesise a wavelength axis.'], numWavelengths);
 end
 
-if ~axisIsReal
+if ~axisIsReal && pages.isAngleResolved
+    wavelengths = (1:numWavelengths)';
+    axisKind = 'channel';
+    axisLabel = 'Spectral channel (no calibration)';
+    warning('odemis:angleResolvedNoCalibration', ...
+        ['Angle-resolved dataset with %d frames but no wavelength calibration in the OME ' ...
+        'metadata. Using the spectral channel index instead. Energy/wavelength values are ' ...
+        'therefore not calibrated; calibrate externally before quantitative use.'], ...
+        numWavelengths);
+elseif ~axisIsReal
     error('odemis:noWavelengthAxis', ...
         ['Found %d spectral page(s) but could not recover a matching wavelength axis ' ...
         '(metadata provides %d value(s)). Refusing to synthesise a 400-800 nm axis, ' ...
@@ -55,32 +66,81 @@ if ~axisIsReal
         numWavelengths, numel(wavelengths));
 end
 
+if pages.isAngleResolved
+    acquisitionMode = 'angle-resolved';
+else
+    acquisitionMode = 'spectral';
+end
+
+
 firstLayer = imread(fullpath, pages.spectrumStart);
 [spectralRows, spectralCols] = size(firstLayer);
 
-bytesNeeded = double(spectralRows) * double(spectralCols) * double(numWavelengths) * 2;
-bytesPerPixel = double(spectralRows) * double(spectralCols) * 2;
-bytesNeeded = bytesNeeded + bytesPerPixel * double(numWavelengths) * 4;
-
 available = odemis.availableMemoryBytes();
-if available > 0 && bytesNeeded > available * 0.6
-    error('odemis:cubeTooLarge', ...
-        ['This dataset needs about %.1f GB for the spectral cube (%dx%dx%d, uint16), ' ...
-        'but only %.1f GB appears available. Crop the acquisition or analyse a sub-region ' ...
-        'in ODEMIS first.'], ...
-        bytesNeeded / 2^30, spectralRows, spectralCols, numWavelengths, available / 2^30);
+
+absoluteCap = 2.5 * 2^30;
+if available > 0
+    budget = min(available * 0.35, absoluteCap);
+else
+    budget = absoluteCap;
 end
 
-spectralCube = zeros(spectralRows, spectralCols, numWavelengths, 'uint16');
+wavelengthStride = 1;
+spatialScale = 1;
+
+fullBytes = double(spectralRows) * double(spectralCols) * double(numWavelengths) * 2;
+
+if fullBytes > budget
+    originalFrames = numWavelengths;
+
+    while true
+        remainingFrames = ceil(originalFrames / wavelengthStride);
+        remainingBytes = double(spectralRows) * double(spectralCols) * ...
+            double(remainingFrames) * 2;
+        if remainingBytes <= budget
+            break;
+        end
+        wavelengthStride = wavelengthStride + 1;
+        if wavelengthStride > originalFrames
+            break;
+        end
+    end
+
+    remainingFrames = ceil(numWavelengths / wavelengthStride);
+    remainingBytes = double(spectralRows) * double(spectralCols) * ...
+        double(remainingFrames) * 2;
+
+    if remainingBytes > budget
+        ratio = sqrt(remainingBytes / budget);
+        spatialScale = max(2, ceil(ratio));
+        spectralRows = max(1, round(spectralRows / spatialScale));
+        spectralCols = max(1, round(spectralCols / spatialScale));
+    end
+
+    warning('odemis:cubeSubsampled', ...
+        ['Cube needs %.2f GB, above the %.2f GB working budget. ' ...
+        'Using every %d-th frame (%.1f%% of the spectral axis) at %.0f%% spatial scale. ' ...
+        'Quantitative results reflect this reduced grid; increase the cap to keep more.'], ...
+        fullBytes / 2^30, budget / 2^30, wavelengthStride, ...
+        100 / wavelengthStride, 100 / spatialScale);
+end
+
+frameIndices = 1:wavelengthStride:numWavelengths;
+numFrames = numel(frameIndices);
+
+spectralCube = zeros(spectralRows, spectralCols, numFrames, 'uint16');
 skipped = [];
 
-for k = 1:numWavelengths
-    layerIdx = pages.spectrumStart + k - 1;
+for k = 1:numFrames
+    frameIndex = frameIndices(k);
+    layerIdx = pages.spectrumStart + frameIndex - 1;
     try
         layerData = imread(fullpath, layerIdx);
         if ~isequal(size(layerData), [spectralRows, spectralCols])
             layerData = imresize(layerData, [spectralRows, spectralCols]);
-            warning('odemis:layerResized', 'Page %d resized to match the reference dimensions.', layerIdx);
+            if spatialScale == 1
+                warning('odemis:layerResized', 'Page %d resized to match the reference dimensions.', layerIdx);
+            end
         end
         spectralCube(:, :, k) = layerData;
     catch readError
@@ -116,9 +176,18 @@ if pages.preview > 0
     end
 end
 
+if wavelengthStride > 1 || spatialScale > 1
+    wavelengths = wavelengths(frameIndices);
+    pages.spectrumCount = numFrames;
+end
+
 meta = odemis.parseOmeMetadata(omeXML);
 
 data = struct();
+data.subsampled = (wavelengthStride > 1 || spatialScale > 1);
+data.wavelengthStride = wavelengthStride;
+data.spatialScale = spatialScale;
+data.frameIndices = frameIndices;
 data.fullpath = fullpath;
 data.omeXML = omeXML;
 data.tiffInfo = tiffInfo;
@@ -131,6 +200,10 @@ data.spectralCols = spectralCols;
 data.numWavelengths = numWavelengths;
 data.numLayers = numLayers;
 data.skippedPages = skipped;
+data.mode = acquisitionMode;
+data.axisKind = axisKind;
+data.axisLabel = axisLabel;
+data.axisIsWavelength = strcmp(axisKind, 'wavelength');
 data.meta = meta;
 data.surveyMap = surveyMap;
 data.concurrentMap = concurrentMap;

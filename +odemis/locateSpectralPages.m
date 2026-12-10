@@ -7,6 +7,7 @@ pages.extraMaps = [];
 pages.spectrumStart = 0;
 pages.spectrumCount = 0;
 pages.confident = false;
+pages.isAngleResolved = false;
 
 if isempty(imageTypes)
     return;
@@ -17,6 +18,8 @@ lowered = lower(imageTypes);
 nonSpectralNames = {'composited image', 'secondary electrons survey', ...
     'secondary electrons concurrent', 'cl intensity', 'panchromatic', ...
     'cl image', 'survey', 'concurrent'};
+
+anglePages = find(contains(lowered, 'angle-resolved') | contains(lowered, 'angle resolved'));
 
 for k = 1:numel(lowered)
     name = lowered{k};
@@ -31,9 +34,16 @@ for k = 1:numel(lowered)
     end
 end
 
-spectrumPages = find(contains(lowered, 'spectrum with spectrometer'));
-if isempty(spectrumPages)
-    spectrumPages = find(contains(lowered, 'spectrum') | contains(lowered, 'spectral'));
+if ~isempty(anglePages)
+    spectrumPages = anglePages;
+    pages.confident = true;
+    pages.isAngleResolved = true;
+else
+    spectrumPages = find(contains(lowered, 'spectrum with spectrometer'));
+    if isempty(spectrumPages)
+        spectrumPages = find(contains(lowered, 'spectrum') | contains(lowered, 'spectral'));
+    end
+    pages.isAngleResolved = false;
 end
 
 if ~isempty(spectrumPages)

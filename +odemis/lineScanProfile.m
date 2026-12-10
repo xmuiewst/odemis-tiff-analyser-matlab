@@ -84,7 +84,15 @@ for k = 1:steps
     fwhm(k) = odemis.halfMaxWidth(bandWl, spectra(k, :)');
 end
 
+axInfo = odemis.axisInfo(data);
+if strcmp(axInfo.mode, 'angle-resolved')
+    distanceUnit = 'angle';
+else
+    distanceUnit = 'nm';
+end
+
 profile = struct();
+profile.distanceUnit = distanceUnit;
 profile.distance_nm = distance_nm;
 profile.intensity = intensityProfile;
 profile.peakWavelength = peakWavelength;
