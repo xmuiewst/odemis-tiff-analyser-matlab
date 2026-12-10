@@ -158,12 +158,20 @@ Odemis_Tiff_Analyser
 | 控件 | 作用 |
 | --- | --- |
 | `Display Mode ▼` | 主图显示哪个图层：CL 波段积分 / SEM 巡视图 / 并发图 / RGB 预览 |
-| `Smoothing ▼` | 逐像素**拟合前**平滑（None / 5 / 9 / 15 / 25 点，Hann 窗） |
+| `Smoothing ▼` | Hann 窗平滑（None / 5 / 9 / 15 / 25 点）。作用于**显示的光谱曲线**和 **FWHM / R2 拟合**，不影响 Intensity、Peak WL、Centroid 等统计量 |
 | `Denoise ▼` | 对**工作副本**去噪（SG 11/21 点、PCA 4/8/16 主成分），原始数据不动 |
 | `Min / Max WL` | 积分波段滑块，导入后自动设为文件实际范围。**拖动过程中实时更新**主图和 ROI 图上依赖波段的映射，不弹进度条，实测 13–17 帧/秒 |
 | `Select ROI` | 进入框选模式，然后在**主图**上点两个对角点 |
 | `Analysis ▼` + `Open` | 线扫 / ROI 平均光谱 / 趋势拟合面板 |
 | `Export ▼` + `Export` | 分析报告 xlsx / 光谱立方体 mat-h5 / 出版级图 |
+
+**平滑（Smoothing）作用在哪**：只影响两处——右上/右下**光谱曲线的显示**，以及 **FWHM 与 R2 的逐像素拟合**。它**不改变** `Intensity`、`Peak WL`、`Peak Int`、`Centroid`、`Integ` 这些统计量，所以在这些映射图上看不出变化是正常的。切到 `FWHM` 映射再调平滑，才能看到差异。
+
+**降噪（Denoise）作用在哪**：作用于整个**工作副本**，之后的光谱曲线、所有映射、拟合都基于去噪后的数据；原始数据保留在 `simulationData` 里，可随时切回 Off。降噪完成时状态栏会给出量化反馈，例如：
+
+> Denoise SG 11 pt: mean change 3.19 counts, max 1270, 87.9% of samples altered
+
+**处理后可对比**：当开启平滑或降噪时，光谱图会额外叠加一条灰色点线显示**原始未处理曲线**，图例标为 `Raw (before processing)`，处理后曲线标为 `Processed`，标题后缀标出 `| smoothed N pt` 与 `| denoised`。
 
 波段变化时只有**依赖波段**的映射会重算（`Intensity`、`Ratio`、raw 视图的 CL 波段图）；`Peak WL`、`FWHM`、`Centroid`、`Integ`、`R2` 完全不重算，所以拖动不卡。像素数超过 30000 的大图不做实时刷新，松手后更新。
 
@@ -685,12 +693,20 @@ The mapping view and the raw-layer view each remember the other's settings, so s
 | Control | Purpose |
 | --- | --- |
 | `Display Mode v` | Which layer the main map shows: CL band, SEM survey, concurrent, RGB preview |
-| `Smoothing v` | Pre-fit smoothing (None / 5 / 9 / 15 / 25 points, Hann window) |
+| `Smoothing v` | Hann-window smoothing (None / 5 / 9 / 15 / 25 points). Applies to the **displayed spectrum** and to the **FWHM / R2 fits**, not to Intensity, Peak WL or Centroid |
 | `Denoise v` | Denoise the **working copy** (SG 11/21, PCA 4/8/16); the imported data is untouched |
 | `Min / Max WL` | Integration band. **Updates the main map and the ROI map live while dragging**, no progress dialog, measured at 13-17 fps |
 | `Select ROI` | Arm ROI selection, then click two opposite corners on the main map |
 | `Analysis v` + `Open` | Line scan / ROI average spectrum / Trend and dependence fit |
 | `Export v` + `Export` | Analysis report xlsx / spectral cube mat-h5 / publication figure |
+
+**Where Smoothing applies**: only to the two spectrum plots and to the per-pixel FWHM and R2 fits. It does **not** change `Intensity`, `Peak WL`, `Peak Int`, `Centroid` or `Integ`, so seeing no difference on those maps is expected. Switch to `FWHM` to see the effect.
+
+**Where Denoise applies**: to the whole working copy, so spectra, every mapping and every fit afterwards use the denoised data; the imported data stays in `simulationData` and switching to Off restores it. On completion the status bar reports the size of the change, for example:
+
+> Denoise SG 11 pt: mean change 3.19 counts, max 1270, 87.9% of samples altered
+
+**Comparing before and after**: while smoothing or denoising is active the spectrum plot also draws the untouched curve as a grey dotted line labelled `Raw (before processing)`, with the processed curve labelled `Processed`, and the title gains `| smoothed N pt` or `| denoised`.
 
 Only **band-dependent** mappings are recomputed when the band changes (`Intensity`, `Ratio`, and the CL band layer in raw view). `Peak WL`, `FWHM`, `Centroid`, `Integ` and `R2` are not recomputed at all, which keeps dragging smooth. Above 30000 pixels the live path is skipped and the update happens on release.
 

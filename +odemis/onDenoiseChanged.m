@@ -54,14 +54,24 @@ try
     denoisedData.spectra = odemis.cubeToSpectra(denoisedCube, data.wavelengths);
     denoisedData.totalIntensityMap = sum(denoisedCube, 3);
 
+    delta = abs(double(denoisedCube) - double(data.spectralCube));
+    maxDelta = max(delta(:));
+    meanDelta = mean(delta(:));
+    changedFraction = 100 * mean(delta(:) > 0);
+
     appData.denoisedData = denoisedData;
     appData.denoiseMode = mode;
     appData.denoiseLabel = label;
+    appData.denoiseStats = struct('maxDelta', maxDelta, ...
+        'meanDelta', meanDelta, 'changedPct', changedFraction);
     guidata(fig, appData);
 
     close(hWait);
     odemis.updateDisplays(fig);
-    odemis.showTransientStatus(fig, sprintf('Denoise: %s applied', label));
+
+    odemis.showTransientStatus(fig, sprintf( ...
+        'Denoise %s: mean change %.2f counts, max %d, %.1f%% of samples altered', ...
+        label, meanDelta, round(maxDelta), changedFraction));
 
 catch ME
     close(hWait);
