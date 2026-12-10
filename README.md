@@ -4,6 +4,8 @@ MATLAB 应用：读取、浏览、分析并回写 **ODEMIS / Delmic SPARC** 阴�
 
 **已用 Odemis Viewer 3.4.1 验证往返**：本工具导出的 OME-TIFF 能被 Odemis Viewer 正常打开；四图像 OME-XML、IFD 映射、逐页分辨率、物理像素尺寸、instrument 块与 `ExtraSettings` 均按原采集逐页复现。
 
+**版本 1.0** · 已通过完整回归测试 · 静态检查 136 个文件 0 告警 · 代码 0 注释
+
 [中文文档](#中文文档) · [English](#english)
 
 ---
@@ -485,7 +487,7 @@ Odemis_Tiff_Analyser
 ```
 odemis-tiff-analyser-matlab/
 |-- Odemis_Tiff_Analyser.m        入口，构建界面
-|-- +odemis/                     130 个函数（129 个包函数 + 入口）
+|-- +odemis/                     136 个 .m 文件（135 个包函数 + 入口）
 |   |-- 读取解析    readOdemisTiff / locateSpectralPages / parseChannelWavelengths
 |   |-- 映射计算    computeMappingCube / updateBandMappingFast / buildMappingOptions
 |   |-- 光谱拟合    nonlinearSpectrumFit / fitMultiPeakSpectrum / annotateSpectrumFit
@@ -976,7 +978,7 @@ Each image keeps its own resolution. In the reference acquisition the preview an
 ```
 odemis-tiff-analyser-matlab/
 |-- Odemis_Tiff_Analyser.m        entry point, builds the UI
-|-- +odemis/                     130 .m files (one entry plus 129 package functions)
+|-- +odemis/                     136 .m files (one entry plus 135 package functions)
 |   |-- reading      readOdemisTiff / locateSpectralPages / parseChannelWavelengths
 |   |-- mappings     computeMappingCube / updateBandMappingFast / buildMappingOptions
 |   |-- fitting      nonlinearSpectrumFit / fitMultiPeakSpectrum / annotateSpectrumFit
