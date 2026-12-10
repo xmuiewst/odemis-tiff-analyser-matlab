@@ -7,7 +7,7 @@ end
 wavelengthRange = odemis.currentBand(fig, appData.simulationData);
 data = appData.simulationData;
 
-displayMode = 'secondary';
+displayMode = 'clband';
 if isfield(appData, 'displayMode') && ~isempty(appData.displayMode)
     displayMode = appData.displayMode;
 end

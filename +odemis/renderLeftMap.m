@@ -16,7 +16,7 @@ switch mode
             inBand = true(size(wavelengths));
         end
         displayMap = sum(double(data.spectralCube(:, :, inBand)), 3);
-        label = sprintf('Secondary Electrons (%d-%d nm)', round(band(1)), round(band(2)));
+        label = sprintf('CL Band Intensity (%d-%d nm)', round(band(1)), round(band(2)));
 end
 
 if isempty(displayMap)

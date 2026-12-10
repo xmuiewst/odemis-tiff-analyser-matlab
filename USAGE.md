@@ -41,7 +41,7 @@ Odemis_Tiff_Analyser
 
 | 选项 | 显示内容 |
 | --- | --- |
-| Secondary Electrons | 当前波段的光谱积分（默认），随滑块变化 |
+| CL Band Intensity | CL 光谱在所选波段的积分强度（默认），随滑块变化 |
 | SEM Survey (as acquired) | 原机采集的 SEM 巡视图 |
 | SEM Concurrent | 并发采集的 SEM 图 |
 | Composited Preview | 8-bit RGB 预览图 |

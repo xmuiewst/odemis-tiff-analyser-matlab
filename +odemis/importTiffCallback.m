@@ -35,7 +35,7 @@ try
         'previewImage', data.previewImage, ...
         'fullpath', data.fullpath ...
         );
-    appData.displayMode = 'secondary';
+    appData.displayMode = 'clband';
     appData.selectedPixelTotal = [1, 1];
     appData.skippedPages = data.skippedPages;
 

@@ -1,5 +1,5 @@
 function [items, data] = displayModes()
-items = {'Secondary Electrons', 'SEM Survey (as acquired)', 'SEM Concurrent', ...
+items = {'CL Band Intensity', 'SEM Survey (as acquired)', 'SEM Concurrent', ...
     'Composited Preview'};
-data = {'secondary', 'survey', 'concurrent', 'composited'};
+data = {'clband', 'survey', 'concurrent', 'composited'};
 end

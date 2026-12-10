@@ -19,7 +19,7 @@ wavelengthRange = odemis.currentBand(fig, data);
 appData.selectedPixelTotal(1) = min(max(1, appData.selectedPixelTotal(1)), spectralRows);
 appData.selectedPixelTotal(2) = min(max(1, appData.selectedPixelTotal(2)), spectralCols);
 
-displayMode = 'secondary';
+displayMode = 'clband';
 if isfield(appData, 'displayMode') && ~isempty(appData.displayMode)
     displayMode = appData.displayMode;
 end
