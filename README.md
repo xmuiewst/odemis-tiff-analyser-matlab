@@ -15,7 +15,6 @@ ODEMIS writes CL acquisitions as multi-page OME-TIFF stacks: a composited previe
 The top-left panel shows whichever acquisition image you select:
 
 - **Secondary Electrons** - band-integrated spectral projection over the slider range.
-- **Band Intensity Map** - the same projection, labelled explicitly.
 - **SEM Survey (as acquired)** - the real survey page, at its native resolution.
 - **SEM Concurrent** - the concurrent SEM page.
 - **Composited Preview** - the 8-bit RGB preview page.

@@ -9,14 +9,6 @@ switch mode
     case 'composited'
         displayMap = data.previewImage;
         label = 'Composited Preview';
-    case 'band'
-        wavelengths = data.wavelengths(:);
-        inBand = wavelengths >= band(1) & wavelengths <= band(2);
-        if ~any(inBand)
-            inBand = true(size(wavelengths));
-        end
-        displayMap = sum(double(data.spectralCube(:, :, inBand)), 3);
-        label = sprintf('Band Intensity (%d-%d nm)', round(band(1)), round(band(2)));
     otherwise
         wavelengths = data.wavelengths(:);
         inBand = wavelengths >= band(1) & wavelengths <= band(2);
