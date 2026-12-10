@@ -1,7 +1,30 @@
 function band = currentBand(fig, data)
 band = [];
-minSlider = findobj(fig, 'Tag', 'minWavelengthSlider');
-maxSlider = findobj(fig, 'Tag', 'maxWavelengthSlider');
+
+minSlider = [];
+maxSlider = [];
+
+if ~isempty(fig) && isvalid(fig)
+    appData = guidata(fig);
+    if isstruct(appData)
+        if isfield(appData, 'minWavelengthSlider') && isvalid(appData.minWavelengthSlider)
+            minSlider = appData.minWavelengthSlider;
+        end
+        if isfield(appData, 'maxWavelengthSlider') && isvalid(appData.maxWavelengthSlider)
+            maxSlider = appData.maxWavelengthSlider;
+        end
+    end
+
+    if isempty(minSlider) || isempty(maxSlider)
+        minSlider = findobj(fig, 'Tag', 'minWavelengthSlider');
+        maxSlider = findobj(fig, 'Tag', 'maxWavelengthSlider');
+        if ~isempty(minSlider) && ~isempty(maxSlider) && isstruct(appData)
+            appData.minWavelengthSlider = minSlider;
+            appData.maxWavelengthSlider = maxSlider;
+            guidata(fig, appData);
+        end
+    end
+end
 
 if ~isempty(minSlider) && ~isempty(maxSlider)
     band = sort([minSlider.Value, maxSlider.Value]);

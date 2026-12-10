@@ -7,7 +7,7 @@ persistent lastRefresh
 if live
     if isempty(lastRefresh)
         lastRefresh = tic;
-    elseif toc(lastRefresh) < 0.05
+    elseif toc(lastRefresh) < 0.09
         return;
     end
     lastRefresh = tic;
@@ -19,13 +19,17 @@ if isempty(appData) || ~isfield(appData, 'simulationData') || isempty(appData.si
     return;
 end
 
-minSlider = findobj(fig, 'Tag', 'minWavelengthSlider');
-maxSlider = findobj(fig, 'Tag', 'maxWavelengthSlider');
+minSlider = odemis.fieldOrDefault(appData, 'minWavelengthSlider', []);
+maxSlider = odemis.fieldOrDefault(appData, 'maxWavelengthSlider', []);
+
+if isempty(minSlider) || ~isvalid(minSlider) || isempty(maxSlider) || ~isvalid(maxSlider)
+    minSlider = findobj(fig, 'Tag', 'minWavelengthSlider');
+    maxSlider = findobj(fig, 'Tag', 'maxWavelengthSlider');
+end
+
 if ~isempty(minSlider) && ~isempty(maxSlider) && minSlider.Value > maxSlider.Value
     maxSlider.Value = minSlider.Value;
 end
-
-appData = guidata(fig);
 
 okTotal = true;
 if odemis.liveBandUpdateAffordable(appData, 'total')
@@ -50,7 +54,7 @@ end
 if isfield(appData, 'roiPoints') && size(appData.roiPoints, 1) == 2
     okRoi = true;
     if odemis.liveBandUpdateAffordable(appData, 'roi')
-        okRoi = odemis.updateBandMappingFast(fig, 'roi', guidata(fig), live);
+        okRoi = odemis.updateBandMappingFast(fig, 'roi', appData, live);
     end
     if ~okRoi
         roiMode = odemis.fieldOrDefault(appData, 'roiMappingMode', 'intensity');
@@ -64,5 +68,9 @@ if ~live
     odemis.drawMainOverlays(fig, guidata(fig));
 end
 
-drawnow nocallbacks;
+if live
+    drawnow limitrate;
+else
+    drawnow;
+end
 end

@@ -102,4 +102,11 @@ exportBtn = uibutton(gridLayout, 'push', 'Text', 'Export', 'FontSize', 10, ...
     'ButtonPushedFcn', @(btn, event) odemis.onToolExportSelected(fig, exportPopup.Value));
 exportBtn.Layout.Row = 13;
 exportBtn.Layout.Column = 3;
+
+appData = guidata(fig);
+if isstruct(appData)
+    appData.minWavelengthSlider = minSlider;
+    appData.maxWavelengthSlider = maxSlider;
+    guidata(fig, appData);
+end
 end

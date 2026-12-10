@@ -21,12 +21,31 @@ else
     targetTag = 'roiMappingAxes';
 end
 
-targetAx = findobj(fig, 'Tag', targetTag);
+if strcmp(which, 'total')
+    targetAx = odemis.fieldOrDefault(appData, 'ax1', []);
+else
+    targetAx = odemis.fieldOrDefault(appData, 'ax3', []);
+end
+
+if isempty(targetAx) || ~isvalid(targetAx)
+    targetAx = findobj(fig, 'Tag', targetTag);
+end
 if isempty(targetAx)
     return;
 end
 
-existing = findobj(targetAx, 'Type', 'image');
+cachedImageField = ['cachedImage_' which];
+existing = [];
+if isfield(appData, cachedImageField)
+    candidate = appData.(cachedImageField);
+    if ~isempty(candidate) && all(isvalid(candidate))
+        existing = candidate;
+    end
+end
+
+if isempty(existing)
+    existing = findobj(targetAx, 'Type', 'image');
+end
 if isempty(existing)
     return;
 end
