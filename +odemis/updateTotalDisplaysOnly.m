@@ -4,45 +4,28 @@ if isempty(appData) || ~isfield(appData, 'simulationData') || isempty(appData.si
     return;
 end
 
-minSlider = findobj(fig, 'Tag', 'minWavelengthSlider');
-maxSlider = findobj(fig, 'Tag', 'maxWavelengthSlider');
-if isempty(minSlider) || isempty(maxSlider)
-    wavelengthRange = [400, 600];
-else
-    wavelengthRange = [minSlider.Value, maxSlider.Value];
-end
+wavelengthRange = odemis.currentBand(fig, appData.simulationData);
 data = appData.simulationData;
+
+displayMode = 'secondary';
+if isfield(appData, 'displayMode') && ~isempty(appData.displayMode)
+    displayMode = appData.displayMode;
+end
 
 ax1 = appData.ax1;
 cla(ax1);
 
-if isfield(data, 'totalSpectra') && ~isempty(data.totalSpectra)
-    [rows, cols] = size(data.totalSpectra);
-    bandIntensityMap = zeros(rows, cols);
+[displayMap, leftLabel] = odemis.renderLeftMap(data, displayMode, wavelengthRange);
 
-    allIntensities = [];
-    for i = 1:rows
-        for j = 1:cols
-            spectrum = data.totalSpectra{i, j};
-            if ~isempty(spectrum)
-                inBand = spectrum(:, 1) >= wavelengthRange(1) & ...
-                    spectrum(:, 1) <= wavelengthRange(2);
-                bandIntensity = sum(spectrum(inBand, 2));
-                bandIntensityMap(i, j) = bandIntensity;
-                allIntensities = [allIntensities; bandIntensity];
-            end
-        end
+if ~isempty(displayMap)
+    [shown, isRgb] = odemis.prepareDisplayMap(displayMap, displayMode);
+    img1 = imagesc(ax1, shown);
+    if ~isRgb
+        colormap(ax1, parula(256));
     end
-
-    lowerPrc = prctile(allIntensities, 2);
-    upperPrc = prctile(allIntensities, 90);
-    displayMap = min(max(bandIntensityMap, lowerPrc), upperPrc);
-
-    img1 = imagesc(ax1, displayMap);
-    title(ax1, sprintf('Secondary Electrons (%d-%d nm)', ...
-        round(wavelengthRange(1)), round(wavelengthRange(2))));
+    title(ax1, leftLabel);
 else
-    title(ax1, 'No Mapping Data');
+    title(ax1, leftLabel);
     img1 = [];
 end
 

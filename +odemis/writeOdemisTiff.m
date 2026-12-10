@@ -26,29 +26,37 @@ if peak > 65535
 end
 spectralCube = uint16(spectralCube);
 
-previewMap = result.previewMap;
-if isempty(previewMap)
-    previewMap = sum(double(spectralCube), 3);
+previewImage = [];
+if isfield(result, 'previewImage')
+    previewImage = result.previewImage;
 end
-previewMax = max(previewMap(:));
-if previewMax > 0
-    previewData = uint8(double(previewMap) / previewMax * 255);
-else
-    previewData = zeros(roiRows, roiCols, 'uint8');
-end
-previewRgb = repmat(previewData, 1, 1, 3);
+
+[previewRgb, previewRows, previewCols] = localPreparePreview( ...
+    previewImage, result.previewMap, roiRows, roiCols);
 
 surveyMap = result.surveyMap;
+surveyRows = roiRows;
+surveyCols = roiCols;
 if isempty(surveyMap)
     surveyMap = sum(double(spectralCube), 3);
+    summary.warnings{end + 1} = ...
+        'Source file has no SEM survey page; a band projection was written instead.';
+else
+    surveyMap = odemis.scaleToUint16(surveyMap, summary);
+    [surveyRows, surveyCols] = size(surveyMap);
 end
-surveyMap = odemis.scaleToUint16(surveyMap, summary);
 
 concurrentMap = result.concurrentMap;
+concurrentRows = roiRows;
+concurrentCols = roiCols;
 if isempty(concurrentMap)
-    concurrentMap = double(spectralCube(:, :, 1));
+    concurrentMap = sum(double(spectralCube), 3);
+    summary.warnings{end + 1} = ...
+        'Source file has no concurrent SEM page; a band projection was written instead.';
+else
+    concurrentMap = odemis.scaleToUint16(concurrentMap, summary);
+    [concurrentRows, concurrentCols] = size(concurrentMap);
 end
-concurrentMap = odemis.scaleToUint16(concurrentMap, summary);
 
 omeXML = odemis.buildOmeXml(result, meta);
 
@@ -98,8 +106,8 @@ dateTime = datestr(now, 'yyyy:mm:dd HH:MM:SS');
 t = Tiff(fullpath, 'w8');
 try
     tags = struct();
-    tags.ImageLength = roiRows;
-    tags.ImageWidth = roiCols;
+    tags.ImageLength = previewRows;
+    tags.ImageWidth = previewCols;
     tags.Photometric = Tiff.Photometric.RGB;
     tags.BitsPerSample = 8;
     tags.SampleFormat = Tiff.SampleFormat.UInt;
@@ -117,8 +125,8 @@ try
 
     t.writeDirectory();
     tags = struct();
-    tags.ImageLength = roiRows;
-    tags.ImageWidth = roiCols;
+    tags.ImageLength = surveyRows;
+    tags.ImageWidth = surveyCols;
     tags.Photometric = Tiff.Photometric.MinIsBlack;
     tags.BitsPerSample = 16;
     tags.SampleFormat = Tiff.SampleFormat.UInt;
@@ -140,6 +148,8 @@ try
     t.write(surveyMap);
 
     t.writeDirectory();
+    tags.ImageLength = concurrentRows;
+    tags.ImageWidth = concurrentCols;
     tags.PageName = 'Secondary electrons concurrent';
     t.setTag(tags);
     t.write(concurrentMap);
@@ -169,6 +179,35 @@ info = dir(fullpath);
 if ~isempty(info)
     summary.bytes = info.bytes;
 end
+end
+
+function [rgb, rows, cols] = localPreparePreview(previewImage, previewMap, roiRows, roiCols)
+if ~isempty(previewImage)
+    if size(previewImage, 3) == 3
+        rgb = uint8(previewImage);
+    else
+        gray = double(previewImage);
+        peak = max(gray(:));
+        if peak > 0
+            gray = gray / peak * 255;
+        end
+        rgb = repmat(uint8(gray), 1, 1, 3);
+    end
+    [rows, cols, ~] = size(rgb);
+    return;
+end
+
+if isempty(previewMap)
+    rgb = zeros(roiRows, roiCols, 3, 'uint8');
+else
+    data = double(previewMap);
+    peak = max(data(:));
+    if peak > 0
+        data = data / peak * 255;
+    end
+    rgb = repmat(uint8(data), 1, 1, 3);
+end
+[rows, cols, ~] = size(rgb);
 end
 
 function res = xresolutionFromMicrons(pixelSize_um)

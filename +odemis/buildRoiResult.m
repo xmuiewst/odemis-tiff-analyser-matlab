@@ -2,6 +2,8 @@ function result = buildRoiResult(appData, rowStart, rowEnd, colStart, colEnd, wa
 data = appData.simulationData;
 cube = data.spectralCube;
 
+[mapRows, mapCols, ~] = size(cube);
+
 result = struct();
 result.roiRows = rowEnd - rowStart + 1;
 result.roiCols = colEnd - colStart + 1;
@@ -17,9 +19,14 @@ end
 result.spectralCube = roiCube;
 result.wavelengths = wavelengths;
 
-result.previewMap = sum(double(roiCube(:, :, inBand)), 3);
-result.surveyMap = double(roiCube(:, :, 1));
-result.concurrentMap = result.previewMap;
+bandMap = sum(double(roiCube(:, :, inBand)), 3);
+result.previewMap = bandMap;
+result.surveyMap = odemis.cropSemLayer(data, 'surveyMap', rowStart, rowEnd, ...
+    colStart, colEnd, mapRows, mapCols);
+result.concurrentMap = odemis.cropSemLayer(data, 'concurrentMap', rowStart, rowEnd, ...
+    colStart, colEnd, mapRows, mapCols);
+result.previewImage = odemis.cropPreviewImage(data, rowStart, rowEnd, colStart, colEnd, ...
+    mapRows, mapCols);
 
 pixelSize = 0.020;
 if isfield(data, 'meta') && isfield(data.meta, 'physicalSizeX') && ...
@@ -28,6 +35,19 @@ if isfield(data, 'meta') && isfield(data.meta, 'physicalSizeX') && ...
 end
 result.pixelSizeX_um = pixelSize;
 result.pixelSizeY_um = pixelSize;
+
+result.surveyPixelSize_um = pixelSize;
+result.compositedPixelSize_um = pixelSize;
+if isfield(data, 'meta')
+    if isfield(data.meta, 'physicalSizeX') && numel(data.meta.physicalSizeX) >= 2 && ...
+            isfinite(data.meta.physicalSizeX(2))
+        result.surveyPixelSize_um = data.meta.physicalSizeX(2);
+    end
+    if isfield(data.meta, 'physicalSizeX') && numel(data.meta.physicalSizeX) >= 1 && ...
+            isfinite(data.meta.physicalSizeX(1))
+        result.compositedPixelSize_um = data.meta.physicalSizeX(1);
+    end
+end
 
 result.positionX = 0;
 result.positionY = 0;

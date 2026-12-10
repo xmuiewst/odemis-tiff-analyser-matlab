@@ -9,13 +9,7 @@ colStart = min(point1(2), point2(2));
 colEnd = max(point1(2), point2(2));
 
 if isfield(appData.simulationData, 'totalSpectra') && ~isempty(appData.simulationData.totalSpectra)
-    minSlider = findobj(fig, 'Tag', 'minWavelengthSlider');
-    maxSlider = findobj(fig, 'Tag', 'maxWavelengthSlider');
-    if isempty(minSlider) || isempty(maxSlider)
-        wavelengthRange = [400, 600];
-    else
-        wavelengthRange = [minSlider.Value, maxSlider.Value];
-    end
+    wavelengthRange = odemis.currentBand(fig, appData.simulationData);
 
     roiRows = rowEnd - rowStart + 1;
     roiCols = colEnd - colStart + 1;

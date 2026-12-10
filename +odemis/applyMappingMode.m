@@ -1,0 +1,76 @@
+function appData = applyMappingMode(fig, mode, appData)
+if nargin < 3 || isempty(appData)
+    appData = guidata(fig);
+end
+
+if isempty(appData.simulationData) || ~isfield(appData.simulationData, 'spectralCube')
+    uialert(fig, 'Import a TIFF file first', 'No Data');
+    return;
+end
+
+minSlider = findobj(fig, 'Tag', 'minWavelengthSlider');
+maxSlider = findobj(fig, 'Tag', 'maxWavelengthSlider');
+options = struct();
+if ~isempty(minSlider) && ~isempty(maxSlider)
+    options.band = sort([minSlider.Value, maxSlider.Value]);
+end
+smoothPopup = findobj(fig, 'Tag', 'roiSmoothPopup');
+if ~isempty(smoothPopup) && isfield(appData, 'roiSmoothWindow')
+    options.smoothWindow = appData.roiSmoothWindow;
+end
+if isfield(appData, 'ratioBands')
+    options.ratioBands = appData.ratioBands;
+end
+
+subset = appData.simulationData;
+if isfield(appData, 'roiPoints') && size(appData.roiPoints, 1) == 2
+    point1 = appData.roiPoints(1, :);
+    point2 = appData.roiPoints(2, :);
+    r0 = max(1, min(point1(1), point2(1)));
+    r1 = min(size(subset.spectralCube, 1), max(point1(1), point2(1)));
+    c0 = max(1, min(point1(2), point2(2)));
+    c1 = min(size(subset.spectralCube, 2), max(point1(2), point2(2)));
+    subset.spectralCube = subset.spectralCube(r0:r1, c0:c1, :);
+end
+
+hWait = uiprogressdlg(fig, 'Title', 'Computing mapping', ...
+    'Message', sprintf('Calculating %s...', mode), 'Indeterminate', 'on', ...
+    'Cancelable', 'off');
+drawnow;
+
+try
+    [map, info] = odemis.computeMappingCube(subset, mode, options);
+catch ME
+    close(hWait);
+    uialert(fig, ME.message, 'Mapping Failed');
+    return;
+end
+close(hWait);
+
+cli = findobj(fig, 'Tag', 'roiMappingAxes');
+if isempty(cli)
+    return;
+end
+
+cla(cli);
+imagesc(cli, map);
+axis(cli, 'image');
+odemis.applyMappingColormap(cli, mode, info.range);
+cb = colorbar(cli);
+cb.Label.String = info.units;
+
+title(cli, sprintf('%s [%s]', info.label, datestr(now, 'HH:MM:SS')));
+
+img3 = findobj(cli, 'Type', 'image');
+if ~isempty(img3)
+    set(img3, 'ButtonDownFcn', @(src, event) odemis.selectPixelROI(src, event, fig));
+end
+
+appData.currentROIMapType = mode;
+appData.currentROIMapData = map;
+appData.currentROIMapInfo = info;
+appData.originalROIMap = map;
+guidata(fig, appData);
+
+odemis.updateROIMappingDisplay(fig);
+end

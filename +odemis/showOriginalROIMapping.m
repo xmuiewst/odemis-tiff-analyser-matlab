@@ -11,13 +11,7 @@ imagesc(appData.ax3, appData.originalROIMap);
 colormap(appData.ax3, 'parula');
 clim(appData.ax3, 'auto');
 
-minSlider = findobj(fig, 'Tag', 'minWavelengthSlider');
-maxSlider = findobj(fig, 'Tag', 'maxWavelengthSlider');
-if isempty(minSlider) || isempty(maxSlider)
-    wavelengthRange = [400, 600];
-else
-    wavelengthRange = [minSlider.Value, maxSlider.Value];
-end
+wavelengthRange = odemis.currentBand(fig, appData.simulationData);
 
 title(appData.ax3, sprintf('ROI Mapping (%d-%d nm)', ...
     round(wavelengthRange(1)), round(wavelengthRange(2))));

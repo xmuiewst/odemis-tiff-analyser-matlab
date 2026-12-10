@@ -1,32 +1,86 @@
 # odemis-tiff-analyser
 
-A MATLAB App for reading, exploring and re-exporting **ODEMIS / Delmic SPARC** cathodoluminescence (CL) spectral TIFF files.
+A MATLAB App for reading, exploring, analysing and re-exporting **ODEMIS / Delmic SPARC** cathodoluminescence (CL) spectral TIFF files.
 
-ODEMIS writes CL acquisitions as multi-page OME-TIFF stacks: a composited survey image, a secondary-electron survey map, a concurrent map, and then one page per spectrometer wavelength bin. The wavelength axis is not stored as a regular TIFF tag: it lives in the OME-XML `ImageDescription` of the first page, one `EmissionWavelength` per `Channel` of the spectral `Image`. This project decodes that structure, rebuilds a per-pixel spectrum cube, and writes it back out as an OME-TIFF with the same layout ODEMIS produces.
+**Verified round-trip with Odemis Viewer 3.4.1**: files exported by this app open in Odemis Viewer and are parsed by the official ODEMIS OME-TIFF reader logic. The exported four-image OME-XML, IFD mapping, per-page resolution, physical pixel size, instrument block and ``ExtraSettings` are reproduced page-for-page from the source acquisition.
 
-Verified on a real Delmic SPARC acquisition: 1027 pages, 100x100 spectral sampling, 1024 wavelength bins over 283.04-714.67 nm. Round-trip export reproduces the source structure page-for-page and is parsed by the official ODEMIS OME-TIFF reader logic.
+ODEMIS writes CL acquisitions as multi-page OME-TIFF stacks: a composited preview, a secondary-electron survey image, a concurrent image, and then one page per spectrometer wavelength bin. The wavelength axis is not a regular TIFF tag: it lives in the OME-XML ``ImageDescription` of the first page, one ``EmissionWavelength`` per ``Channel`` of the spectral ``Image``.
 
 ## Features
 
-- **Import** an ODEMIS CL TIFF and reconstruct the full spectral cube `[rows x cols x wavelengths]` with the exact per-channel wavelength axis recovered from OME-XML.
-- **Intensity mapping** over a user-selected wavelength band, with percentile contrast stretching. The band sliders rescale to the wavelength range of the imported file.
-- **Point spectrum** by clicking any pixel of the intensity map.
-- **ROI analysis**: drag a two-point ROI on the mapping image, then quantify.
-  - Band intensity map within the ROI.
-  - Average ROI spectrum and per-pixel spectrum.
-  - **Peak wavelength** map, rendered with a physically-based visible-light colormap.
-  - **FWHM** map, with linear interpolation of the half-maximum crossings.
-  - **Peak intensity** map.
-- **Export**: PNG / JPG / FIG / MAT / XLSX / PDF / EPS / SVG for any axis, plus Excel export of spectrum curves.
-- **Round-trip export**: writes the ROI as an OME-TIFF matching the source layout, preserving the instrument block, `ExtraSettings`, per-page resolution, detector tags, stage position and acquisition date.
+### Display
+
+The top-left panel shows whichever acquisition image you select:
+
+- **Secondary Electrons** - band-integrated spectral projection over the slider range.
+- **Band Intensity Map** - the same projection, labelled explicitly.
+- **SEM Survey (as acquired)** - the real survey page, at its native resolution.
+- **SEM Concurrent** - the concurrent SEM page.
+- **Composited Preview** - the 8-bit RGB preview page.
+
+If a file has no SEM or preview page, those entries show "(not available)" instead of failing; importing spectral-only files works.
+
+### Mappings
+
+Thirteen per-pixel mappings, selectable from the **Mapping** dropdown:
+
+| Mode | Quantity | Colormap |
+| --- | --- | --- |
+| ``intensity`` | Band-integrated counts over the slider range | parula |
+| ``peak_wl`` | Peak wavelength | **visible-light RGB (380-780 nm)** |
+| ``peak_wl_jet`` | Peak wavelength | jet, full band |
+| ``peak_wl_turbo`` | Peak wavelength | turbo, full band |
+| ``peak_wl_hsv`` | Peak wavelength | HSV, full band |
+| ``fwhm`` | FWHM from half-maximum crossings | parula, full band |
+| ``fwhm_gauss`` | FWHM from a Gaussian fit | parula, full band |
+| ``fwhm_lorentz`` | FWHM from a Lorentzian fit | parula, full band |
+| ``peak_intensity`` | Peak intensity | parula, full band |
+| ``centroid`` | Spectral centroid | turbo, full band |
+| ``band_ratio`` | Ratio of two wavelength bands | parula |
+| ``integrated_top`` | Integrated counts | parula, full band |
+| ``fit_rsquare`` | Gaussian fit R-squared | parula, 0-1 |
+
+The visible-light colormap is a physically based wavelength-to-RGB conversion, preserved from the original implementation. Every other mapping covers the full wavelength range of the file and is coloured with a standard colormap.
+
+A **Smoothing** dropdown (none / 5 / 9 / 15 / 25 points, Hann window) applies before per-pixel fitting.
+
+### Analysis
+
+- **Line scan**: click two points on the mapping image. Produces the intensity profile along the line, peak-wavelength and centroid traces, and a spectral waterfall, all in physical distance (nm) using the acquisition pixel size.
+- **ROI average spectrum**: mean, median, +/-1 sigma band over the selected ROI, with Gaussian fit overlay, peak list, centroid and FWHM. Values above the plot are reported as text.
+- **Export report**: a multi-sheet XLSX workbook with Summary, ROIAverageSpectrum, ROIMetrics, DetectedPeaks, LineScan and Mapping sheets.
+- **Peak detection** uses a local-maximum search with lookahead and a relative height threshold.
+- **Spectral fitting** uses separable least squares: amplitude and baseline are solved analytically for a given centre and width, leaving a bounded two-parameter search. Gaussian and Lorentzian models are both supported, with R-squared reported.
+
+### Export
+
+- PNG / JPG / FIG / MAT / XLSX / PDF / EPS / SVG for any axis, plus Excel export of spectrum curves.
+- **Round-trip OME-TIFF**: writes the selected ROI (or the whole frame) with the same four-image layout ODEMIS produces, preserving the instrument block, per-image ``ExtraSettings``, per-page resolution, detector Make/Model tags, stage position and acquisition date.
+
+## ODEMIS feature coverage
+
+| ODEMIS capability | This app |
+| --- | --- |
+| Read CL spectral OME-TIFF, per-channel wavelength axis | yes |
+| Band-pass intensity projection | yes |
+| Point spectrum from the map | yes |
+| Line spectrum / line scan | yes |
+| ROI average spectrum | yes |
+| Peak wavelength, peak intensity maps | yes |
+| FWHM maps (half-max, Gaussian, Lorentzian) | yes |
+| Spectral centroid map | yes |
+| Peak detection | yes |
+| Export OME-TIFF reopenable by ODEMIS | yes, verified with Odemis Viewer 3.4.1 |
+| Instrument control, live acquisition, stage moves | not applicable (offline analysis) |
+| AR/angle-resolved and temporal modes | not applicable (this app targets the CL spectral stack) |
 
 ## Requirements
 
-- MATLAB **R2020b or newer** (the UI is built on `uifigure` and `uigridlayout`; `exportgraphics` and `clim` need R2020a+). Developed and verified on **R2025b**.
-- Image Processing Toolbox (`imfinfo`, `imread`, `imresize`, `rgb2gray`).
-- Statistics and Machine Learning Toolbox (`prctile`).
+- MATLAB **R2020b or newer**. Developed and verified on **R2025b**.
+- Image Processing Toolbox (``imfinfo``, ``imread``, ``imresize``, ``im2uint8``).
+- Statistics and Machine Learning Toolbox (``prctile``).
 
-No other dependencies. The OME-XML reader is self-contained and does not require the Bioinformatics Toolbox.
+The OME-XML reader is self-contained and does not require the Bioinformatics Toolbox.
 
 ## Quick start
 
@@ -35,48 +89,48 @@ addpath('path/to/odemis-tiff-analyser')
 Odemis_Tiff_Analyser
 ```
 
-1. Click **ImportTIFF** and select an ODEMIS CL TIFF.
-2. Drag the **Min WL** / **Max WL** sliders to choose the integration band.
-3. Click **Select ROI**, then click two corners on the intensity map.
-4. Switch the ROI map between intensity, **FWHM**, **Peak WL**, **Peak Intensity** and **Original**.
-5. **SaveTIFData** writes the ROI as an ODEMIS-compatible OME-TIFF.
+1. **ImportTIFF** and select an ODEMIS CL TIFF. The band sliders rescale to the file wavelength range.
+2. Pick a **Display Mode** for the left panel.
+3. Drag **Min WL / Max WL** to set the integration band.
+4. **Select ROI**, then click two corners on the mapping image.
+5. Choose a **Mapping** mode to analyse inside the ROI.
+6. **Line Scan**, **ROI Avg Spectrum**, **Export Report**, **SaveTIFData** as needed.
 
 ### Headless use
 
-The reading and writing layers are plain functions and do not require the GUI:
-
 ```matlab
 data = odemis.readOdemisTiff("scan.ome.tiff");
-data.wavelengths          % 1024x1, exactly as stored per Channel
+data.wavelengths          % per-channel axis, exactly as stored
 data.spectralCube         % rows x cols x wavelengths, uint16
+data.surveyMap            % real SEM survey page (may be empty)
+
+[map, info] = odemis.computeMappingCube(data, "fwhm_gauss", struct());
+profile     = odemis.lineScanProfile(data, [50 10], [50 90], struct());
+stats       = odemis.roiAverageSpectrum(data, [40 60], [40 60], struct());
 
 appData.simulationData = data;
-result = odemis.buildRoiResult(appData, 30, 44, 25, 42, [400 600]);
+result  = odemis.buildRoiResult(appData, 30, 44, 25, 42, [400 600]);
 summary = odemis.writeOdemisTiff("roi.ome.tiff", result);
 ```
 
 ## OME-TIFF layout
 
-The importer locates pages by TIFF `PageName`. The writer reproduces this order:
-
 | Index | Page name | Content |
 | --- | --- | --- |
-| 0 | `Composited image` | 8-bit RGB preview, `SubFileType=1`, RGB photometric |
-| 1 | `Secondary electrons survey` | 16-bit SEM survey map |
-| 2 | `Secondary electrons concurrent` | 16-bit concurrent map |
-| 3..N+2 | `Spectrum with Spectrometer` | One page per wavelength bin |
+| 0 | ``Composited image`` | 8-bit RGB preview, ``SubFileType=1`` |
+| 1 | ``Secondary electrons survey`` | 16-bit SEM survey map |
+| 2 | ``Secondary electrons concurrent`` | 16-bit concurrent map |
+| 3..N+2 | ``Spectrum with Spectrometer`` | one page per wavelength bin |
 
-The OME-XML is written **only into page 0** `ImageDescription`, exactly as ODEMIS does. It declares four `Image` elements, with `TiffData` `IFD` indices 0, 1, 2 and 3..N+2 mapping contiguously onto the pages, so an OME reader resolves every page to one channel of one image.
+Each image keeps its own resolution. In the reference acquisition the preview and survey pages are 512x384 at 13.63 nm/px while the concurrent and spectral pages are 100x100 at 20 nm/px; the writer preserves that instead of flattening everything to one grid. The OME-XML is written only into page 0 ``ImageDescription``, with ``TiffData`` ``IFD`` indices contiguous from 0, exactly as ODEMIS does.
 
 ### Wavelength axis recovery
 
-Primary source: one `EmissionWavelength` per spectral `Channel`, sorted ascending. This is the only source that yields the true per-bin axis (non-uniform steps are preserved) and it is what ODEMIS itself reads back.
+Primary source: one ``EmissionWavelength`` per spectral ``Channel``, sorted ascending. This preserves non-uniform bin spacing. Fallbacks, used only if the channel count does not match the number of spectral pages:
 
-Fallbacks, used only if the channel count does not match the number of spectral pages:
-
-1. `Instrument/Spectrograph/@wavelength` in the OME-XML.
-2. Regex fallbacks over the raw `ImageDescription` (including the `"Spectrograph": {"wavelength": ...}` JSON inside `ExtraSettings`).
-3. TIFF `UnknownTags` containing `wave`.
+1. ``Instrument/Spectrograph/@wavelength`` in the OME-XML.
+2. Regex fallbacks over the raw ``ImageDescription``.
+3. TIFF ``UnknownTags`` containing ``wave``.
 4. A start-end nm range literal in the XML.
 5. A default 400-800 nm axis of the correct length, with a warning.
 
@@ -86,39 +140,59 @@ Fallbacks, used only if the channel count does not match the number of spectral 
 odemis-tiff-analyser/
 |-- Odemis_Tiff_Analyser.m        entry point, builds the UI
 |-- +odemis/
-|   |-- readOdemisTiff.m          full import: pages, cube, wavelength axis, metadata
-|   |-- locateSpectralPages.m     page classification by PageName
-|   |-- parseChannelWavelengths.m per-channel EmissionWavelength extraction
-|   |-- parseOmeMetadata.m        instrument block, per-image ExtraSettings, positions
+|   |-- readOdemisTiff.m          import: pages, cube, wavelength axis, SEM layers, metadata
 |   |-- writeOdemisTiff.m         OME-TIFF writer reproducing the source layout
 |   |-- buildOmeXml.m             OME-XML generator (4 images, N spectral channels)
 |   |-- buildRoiResult.m          ROI -> export payload
-|   |-- cubeToSpectra.m           cube -> per-pixel [wl intensity] cells
-|   |-- scaleToUint16.m           safe uint16 conversion
-|   |-- importTiffCallback.m      GUI import handler
-|   |-- parseOmeXmlForWavelength.m fallback wavelength sources
-|   |-- tryAlternativeWavelengthSources.m
-|   |-- analyzeTiffStructure.m    PageName / dimension extraction
-|   |-- xml2struct.m, parseChildNodes.m, makeStructFromNode.m, parseAttributes.m
+|   |-- locateSpectralPages.m     page classification by PageName
+|   |-- parseChannelWavelengths.m per-channel EmissionWavelength extraction
+|   |-- parseOmeMetadata.m        instrument block, per-image ExtraSettings, positions
+|   |-- computeMappingCube.m      dispatcher for the 13 mapping modes
+|   |-- applyMappingMode.m        render a mapping into the ROI axes
+|   |-- applyMappingColormap.m    colormap selection per mode
+|   |-- mappingModes.m            mode registry
+|   |-- displayModes.m            display-mode registry
+|   |-- renderLeftMap.m           top-left panel renderer
+|   |-- prepareDisplayMap.m       contrast preparation (scalar and RGB)
+|   |-- computePeakWavelengthMap.m, computePeakIntensityMap.m
+|   |-- computeCentroidMap.m, computeIntegratedMap.m
+|   |-- halfMaxWidth.m            FWHM from half-maximum crossings
+|   |-- nonlinearSpectrumFit.m    separable least-squares Gaussian/Lorentzian fit
+|   |-- fitGaussianPeak.m, fitLorentzianPeak.m   log-linear estimators
+|   |-- smoothSpectrum.m          Hann-window smoothing
+|   |-- detectSpectrumPeaks.m     local-maximum peak search
+|   |-- estimateBaseline.m        edge-percentile baseline
+|   |-- lineScanProfile.m         line scan along two points
+|   |-- roiAverageSpectrum.m      ROI statistics
+|   |-- computeRoiStats.m         ROI selection -> statistics
+|   |-- showLineScanFigure.m, showRoiAverageSpectrum.m   result windows
+|   |-- startLineScan.m, lineScanClick.m, runLineScan.m   line-scan interaction
+|   |-- exportAnalysisReport.m    multi-sheet XLSX report
+|   |-- cropSemLayer.m, cropPreviewImage.m   resolution-preserving ROI crops
+|   |-- cubeToSpectra.m, scaleToUint16.m, safeClim.m, currentBand.m
 |   |-- updateDisplays.m, updateTotalDisplaysOnly.m, updateROIMappingDisplay.m
 |   |-- processROI.m, updateROISpectrum.m, updateROISpectrumFromPoint.m
 |   |-- selectPixel.m, selectPixelROI.m, selectROICallback.m, selectROIPoint.m
 |   |-- calculateFWHM.m, calculatePeakWavelength.m, calculatePeakIntensity.m
+|   |-- onMappingModeChanged.m, onDisplayModeChanged.m, onBandChanged.m, onSmoothChanged.m
 |   |-- showOriginalROIMapping.m, createVisibleLightColormap.m, wavelength2rgb.m
 |   |-- createVisualizationControls.m, createAxisWithControls.m
-|   |-- saveAxesData.m, saveSpectrumToExcel.m, saveROIAsTiff.m
+|   |-- importTiffCallback.m, saveROIAsTiff.m, saveAxesData.m, saveSpectrumToExcel.m
+|   |-- analyzeTiffStructure.m, parseOmeXmlForWavelength.m
+|   |-- tryAlternativeWavelengthSources.m, xml2struct.m, parseChildNodes.m
+|   |-- makeStructFromNode.m, parseAttributes.m
 |-- LICENSE
 |-- README.md
 ```
 
 ## Notes and limitations
 
-- TIFF rational tags (XPosition / YPosition) cannot hold negative values, while OME `Plane/@PositionX` is a signed metre coordinate. The writer stores the absolute value in the TIFF tag and the signed value in the OME-XML, which is how the source file behaves.
-- Per-page resolution is preserved: the survey page keeps its own XResolution (for example 733555 px/cm) and the spectral pages keep theirs (500000 px/cm), so the physical pixel size is not flattened across images.
-- The writer emits OME-XML only on page 0. Repeating it on every page inflates a 11.6 MB file to ~551 MB with no benefit, since OME readers only consult the first IFD.
-- Values above the `uint16` range are scaled down on export and reported in the summary warnings.
-- The preview page is written as 8-bit RGB with contrast normalised to the ROI maximum.
-- When exporting an ROI smaller than the acquisition, `PhysicalSizeX/Y` is set to the real pixel size of the acquisition, not recomputed from the ROI extent.
+- TIFF rational tags (XPosition / YPosition) cannot hold negative values, while OME ``Plane/@PositionX`` is a signed metre coordinate. The writer stores the absolute value in the TIFF tag and the signed value in the OME-XML, matching the source file.
+- The writer emits OME-XML only on page 0. Repeating it on every page inflates an 11.6 MB file to roughly 551 MB, and OME readers only consult the first IFD.
+- Fitting is per-pixel and costs roughly 0.35 ms per pixel, so an ``fwhm_gauss`` map over a 100x100 ROI takes about 35 s. The half-maximum ``fwhm`` mode is far cheaper.
+- Fitted widths are bounded to the file wavelength span; pixels whose peak is degenerate fall back to zero rather than reporting an unphysical width.
+- Values above the ``uint16`` range are scaled down on export and reported in the summary warnings.
+- When exporting an ROI, ``PhysicalSizeX/Y`` keeps the real pixel size of each acquisition layer rather than being recomputed from the ROI extent.
 
 ## License
 

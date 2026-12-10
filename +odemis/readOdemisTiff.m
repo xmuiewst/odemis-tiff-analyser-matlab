@@ -61,6 +61,33 @@ for k = 1:numWavelengths
     end
 end
 
+surveyMap = [];
+if pages.survey > 0
+    try
+        surveyMap = imread(fullpath, pages.survey);
+    catch
+        surveyMap = [];
+    end
+end
+
+concurrentMap = [];
+if pages.concurrent > 0
+    try
+        concurrentMap = imread(fullpath, pages.concurrent);
+    catch
+        concurrentMap = [];
+    end
+end
+
+previewImage = [];
+if pages.preview > 0
+    try
+        previewImage = imread(fullpath, pages.preview);
+    catch
+        previewImage = [];
+    end
+end
+
 meta = odemis.parseOmeMetadata(omeXML);
 
 data = struct();
@@ -77,6 +104,9 @@ data.numWavelengths = numWavelengths;
 data.numLayers = numLayers;
 data.skippedPages = skipped;
 data.meta = meta;
+data.surveyMap = surveyMap;
+data.concurrentMap = concurrentMap;
+data.previewImage = previewImage;
 data.totalIntensityMap = sum(spectralCube, 3);
 data.spectra = odemis.cubeToSpectra(spectralCube, wavelengths);
 end

@@ -12,7 +12,7 @@ end
 
 lowered = lower(imageTypes);
 
-for k = 1:numel(imageTypes)
+for k = 1:numel(lowered)
     name = lowered{k};
     if pages.preview == 0 && contains(name, 'composited image')
         pages.preview = k;
@@ -31,9 +31,10 @@ if isempty(spectrumPages)
 end
 
 if isempty(spectrumPages)
-    startIdx = max([pages.preview, pages.survey, pages.concurrent]) + 1;
-    if startIdx <= numel(imageTypes) && startIdx > 1
-        spectrumPages = startIdx:numel(imageTypes);
+    candidate = setdiff(1:numel(lowered), ...
+        [pages.preview, pages.survey, pages.concurrent]);
+    if ~isempty(candidate)
+        spectrumPages = candidate;
     end
 end
 

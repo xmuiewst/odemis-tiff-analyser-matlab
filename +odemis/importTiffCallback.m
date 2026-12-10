@@ -29,21 +29,35 @@ try
         'spectralCube', data.spectralCube, ...
         'tiffInfo', data.tiffInfo, ...
         'meta', data.meta, ...
-        'pages', data.pages ...
+        'pages', data.pages, ...
+        'surveyMap', data.surveyMap, ...
+        'concurrentMap', data.concurrentMap, ...
+        'previewImage', data.previewImage, ...
+        'fullpath', data.fullpath ...
         );
+    appData.displayMode = 'secondary';
     appData.selectedPixelTotal = [1, 1];
     appData.skippedPages = data.skippedPages;
 
     minSlider = findobj(fig, 'Tag', 'minWavelengthSlider');
     maxSlider = findobj(fig, 'Tag', 'maxWavelengthSlider');
-    wlMin = floor(data.wavelengths(1));
-    wlMax = ceil(data.wavelengths(end));
+    wlMin = floor(min(data.wavelengths));
+    wlMax = ceil(max(data.wavelengths));
+    if wlMax <= wlMin
+        wlMax = wlMin + 1;
+    end
     if ~isempty(minSlider)
         minSlider.Limits = [wlMin, wlMax];
+        minSlider.MajorTicks = linspace(wlMin, wlMax, 6);
+        minSlider.MajorTickLabels = arrayfun(@(v) sprintf('%d', round(v)), ...
+            linspace(wlMin, wlMax, 6), 'UniformOutput', false);
         minSlider.Value = wlMin;
     end
     if ~isempty(maxSlider)
         maxSlider.Limits = [wlMin, wlMax];
+        maxSlider.MajorTicks = linspace(wlMin, wlMax, 6);
+        maxSlider.MajorTickLabels = arrayfun(@(v) sprintf('%d', round(v)), ...
+            linspace(wlMin, wlMax, 6), 'UniformOutput', false);
         maxSlider.Value = wlMax;
     end
 
