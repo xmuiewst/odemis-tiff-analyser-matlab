@@ -78,12 +78,13 @@ firstLayer = imread(fullpath, pages.spectrumStart);
 
 available = odemis.availableMemoryBytes();
 
-absoluteCap = 2.5 * 2^30;
+absoluteCap = 1.5 * 2^30;
 if available > 0
-    budget = min(available * 0.35, absoluteCap);
+    budget = min(available * 0.25, absoluteCap);
 else
-    budget = absoluteCap;
+    budget = 0.5 * 2^30;
 end
+budget = max(budget, 0.25 * 2^30);
 
 wavelengthStride = 1;
 spatialScale = 1;
